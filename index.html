@@ -1,0 +1,3023 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"/>
+<meta name="color-scheme" content="light"/>
+<link rel="icon" href="data:,"/>
+<title>解压戳戳小游戏</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overscroll-behavior:none}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    background:#1a1033;
+    background-image:radial-gradient(circle at 15% 20%,#3b1d6e 0,transparent 45%),radial-gradient(circle at 85% 85%,#5c1548 0,transparent 45%);
+    color:#2b1845;overflow:hidden;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none;min-height:36px}
+  #phone{
+    position:relative;max-width:480px;margin:0 auto;height:100dvh;max-height:100dvh;
+    display:flex;flex-direction:column;overflow:hidden;
+    background:linear-gradient(180deg,#ffeef7 0%,#fff6e0 55%,#e6fbff 100%);
+    box-shadow:0 0 60px rgba(0,0,0,.5);
+  }
+  @media(min-width:560px){#phone{height:min(100dvh,920px);margin-top:calc((100dvh - min(100dvh,920px))/2);border-radius:36px;border:6px solid #120a24}}
+  /* dotted confetti bg */
+  #phone::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:radial-gradient(#ffb3d1 2.2px,transparent 2.6px),radial-gradient(#8fe3ff 2px,transparent 2.4px),radial-gradient(#ffd93d 1.8px,transparent 2.2px);
+    background-size:64px 64px,88px 88px,52px 52px;background-position:0 0,30px 44px,14px 20px}
+  /* header */
+  header{position:relative;z-index:5;padding:14px 16px 6px}
+  .toprow{display:flex;align-items:center;gap:10px}
+  h1{margin:0;font-size:27px;font-weight:900;letter-spacing:.02em;color:#2b1845;line-height:1}
+  h1 .pink{color:#ff2e7e} h1 .cyan{color:#00b8d9}
+  .sub{font-size:12px;color:#8a739e;font-weight:700;margin-top:4px}
+  .iconbtn{margin-left:auto;width:42px;height:42px;border-radius:50%;background:#fff;font-size:19px;
+    box-shadow:0 3px 0 #e8d8f5,0 6px 14px rgba(90,40,140,.15);display:grid;place-items:center;flex:none}
+  .iconbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #e8d8f5}
+  .stats{display:flex;gap:8px;margin-top:12px}
+  .stat{flex:1;background:#fff;border-radius:16px;padding:7px 10px 8px;box-shadow:0 3px 0 #f0dcf7;text-align:center}
+  .stat .lab{font-size:11px;font-weight:800;color:#a58bb8;letter-spacing:.08em}
+  .stat .val{font-size:21px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums}
+  #comboVal{color:#ff2e7e} #scoreVal{color:#7c3aed}
+  .stat.combo-hot{background:#ff2e7e;animation:hotpulse .35s infinite alternate}
+  .stat.combo-hot .lab,.stat.combo-hot .val{color:#fff}
+  @keyframes hotpulse{from{transform:scale(1)}to{transform:scale(1.045) rotate(-.6deg)}}
+  /* stress bar */
+  .stress{margin-top:10px;background:#fff;border-radius:16px;padding:9px 12px 11px;box-shadow:0 3px 0 #f0dcf7}
+  .stress .srow{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#8a739e}
+  .stress .srow b{color:#ff2e7e;font-size:13px}
+  .track{height:14px;border-radius:99px;background:#f3e8fb;margin-top:6px;overflow:hidden;position:relative}
+  #stressFill{height:100%;width:100%;border-radius:99px;transition:width .35s cubic-bezier(.34,1.56,.64,1);
+    background:repeating-linear-gradient(-45deg,#ff2e7e 0 12px,#ff6aa5 12px 24px)}
+  #stressFill.low{background:repeating-linear-gradient(-45deg,#22c98d 0 12px,#5fe0b3 12px 24px)}
+  /* stage */
+  #stage{position:relative;z-index:2;flex:1;min-height:0;margin:10px 14px 0;border-radius:26px;
+    background:rgba(255,255,255,.55);border:3px solid #fff;box-shadow:inset 0 0 0 2px #f6e3ff,0 10px 24px rgba(120,60,180,.12);
+    overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+  .board{position:absolute;inset:0;display:none}
+  .board.on{display:block}
+  .hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:13px;font-weight:800;color:#b093c4;pointer-events:none;z-index:6}
+  /* ---- bubble wrap ---- */
+  #bubbles{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;padding:16px 14px 38px;height:100%;align-content:center}
+  .bub{position:relative;border-radius:50%;cursor:pointer;min-height:0;padding:0;aspect-ratio:1;width:100%;
+    background:radial-gradient(circle at 32% 28%,#ffffff 0 14%,rgba(255,255,255,.0) 42%),radial-gradient(circle at 50% 55%,var(--b1) 0%,var(--b2) 78%);
+    box-shadow:inset 0 -6px 10px rgba(0,0,0,.10),inset 0 4px 8px rgba(255,255,255,.75),0 4px 8px rgba(90,40,140,.18);
+    transition:transform .12s}
+  .bub::after{content:"";position:absolute;left:18%;top:12%;width:34%;height:22%;border-radius:50%;background:rgba(255,255,255,.95);transform:rotate(-24deg)}
+  .bub:active{transform:scale(.88)}
+  .bub.popped{background:radial-gradient(circle at 50% 50%,#e9ddf2 0 55%,#dccbea 100%);
+    box-shadow:inset 0 3px 7px rgba(90,40,140,.25);transform:scale(.94);cursor:default}
+  .bub.popped::after{display:none}
+  .bub.popped::before{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:#c4a9dc;font-weight:900;font-size:15px}
+  .bub.gold{background:radial-gradient(circle at 32% 28%,#fff 0 14%,transparent 42%),radial-gradient(circle at 50% 55%,#ffe873,#ffb800 80%);
+    animation:goldwiggle .5s infinite alternate}
+  @keyframes goldwiggle{from{transform:rotate(-3deg) scale(1)}to{transform:rotate(3deg) scale(1.07)}}
+  /* ---- mochi ---- */
+  #mochis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;padding:20px 16px 40px;height:100%;align-content:space-evenly}
+  .mochi{position:relative;cursor:pointer;min-height:0;padding:0;aspect-ratio:1/.92}
+  .mochi .body{position:absolute;inset:6% 2% 0;border-radius:48% 52% 46% 54%/58% 60% 40% 42%;
+    background:radial-gradient(circle at 34% 24%,rgba(255,255,255,.95) 0 12%,transparent 40%),linear-gradient(180deg,var(--m1),var(--m2));
+    box-shadow:inset 0 -10px 16px rgba(0,0,0,.10),0 8px 14px rgba(90,40,140,.20);
+    display:grid;place-items:center;transition:transform .1s}
+  .mochi .face{font-size:clamp(26px,8vw,38px);line-height:1;transform:translateY(4%);pointer-events:none;filter:drop-shadow(0 2px 0 rgba(255,255,255,.5))}
+  .mochi .cheek{position:absolute;top:56%;width:20%;height:13%;border-radius:50%;background:rgba(255,90,140,.45);pointer-events:none}
+  .mochi .cheek.l{left:12%}.mochi .cheek.r{right:12%}
+  .mochi .hp{position:absolute;top:-4px;right:2px;background:#fff;color:#ff2e7e;font-size:11px;font-weight:900;
+    border-radius:99px;padding:2px 7px;box-shadow:0 2px 0 #f0dcf7;z-index:2;pointer-events:none}
+  .mochi.squish .body{transform:scale(1.22,.68) translateY(14%)}
+  .mochi.jiggle .body{animation:jiggle .45s cubic-bezier(.34,1.8,.64,1)}
+  @keyframes jiggle{0%{transform:scale(1.22,.68) translateY(14%)}40%{transform:scale(.86,1.16) translateY(-4%)}70%{transform:scale(1.08,.92)}100%{transform:scale(1,1)}}
+  .mochi.born .body{animation:born .4s cubic-bezier(.34,1.8,.64,1)}
+  @keyframes born{from{transform:scale(0)}to{transform:scale(1)}}
+  /* ---- balloons ---- */
+  #balloonBoard{background:linear-gradient(180deg,#bdefff 0%,#e8fbff 60%,#fff6e0 100%)}
+  .cloud{position:absolute;background:#fff;border-radius:99px;opacity:.9;pointer-events:none}
+  .cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+  .cloud::before{width:55%;height:180%;left:16%;top:-95%}
+  .cloud::after{width:38%;height:130%;right:14%;top:-60%}
+  .balloon{position:absolute;width:74px;height:92px;cursor:pointer;padding:0;min-height:0;will-change:transform}
+  .balloon .skin{position:absolute;inset:0;border-radius:50% 50% 50% 50%/46% 46% 54% 54%;
+    background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.95) 0 13%,transparent 42%),linear-gradient(160deg,var(--c1),var(--c2));
+    box-shadow:inset 0 -10px 16px rgba(0,0,0,.12),0 8px 16px rgba(40,80,140,.20)}
+  .balloon .knot{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);width:0;height:0;
+    border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:9px solid var(--c2)}
+  .balloon .string{position:absolute;left:50%;top:100%;width:2px;height:44px;transform:translateX(-50%);
+    background:repeating-linear-gradient(180deg,#9db8cc 0 5px,transparent 5px 9px)}
+  .balloon .bface{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;pointer-events:none}
+  /* fx */
+  .particle{position:absolute;border-radius:50%;pointer-events:none;z-index:20}
+  .floater{position:absolute;pointer-events:none;z-index:21;font-weight:900;color:#ff2e7e;
+    text-shadow:0 2px 0 #fff;transform:translate(-50%,-50%);white-space:nowrap}
+  #banner{position:absolute;inset:0;z-index:30;display:none;place-items:center;pointer-events:none;text-align:center}
+  #banner.show{display:grid}
+  #banner .big{font-size:44px;font-weight:900;color:#ff2e7e;text-shadow:0 3px 0 #fff,0 8px 22px rgba(255,46,126,.4);
+    animation:bannerpop .5s cubic-bezier(.34,1.8,.64,1)}
+  #banner .small{font-size:16px;font-weight:800;color:#7c3aed;text-shadow:0 2px 0 #fff;margin-top:4px}
+  @keyframes bannerpop{from{transform:scale(.3) rotate(-6deg);opacity:0}to{transform:scale(1) rotate(-2deg);opacity:1}}
+  .shake{animation:shake .3s}
+  @keyframes shake{0%,100%{transform:translate(0)}25%{transform:translate(-4px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-3px,-2px)}}
+  /* ---- squishy （捏捏乐） ---- */
+  #squishBoard{background:radial-gradient(ellipse 90% 62% at 50% 78%,#ffe3ee 0%,transparent 70%),linear-gradient(180deg,#fff0f6 0%,#fff8e6 58%,#eafff3 100%)}
+  .chips{position:absolute;top:10px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:7;padding:0 8px}
+  .chips.mat{top:50px}
+  .chip{border-radius:99px;background:#fff;padding:6px 9px;font-size:13px;font-weight:900;color:#8a739e;
+    box-shadow:0 3px 0 #f0dcf7;min-height:34px;white-space:nowrap}
+  .chip.on{background:#ff2e7e;color:#fff;box-shadow:0 3px 0 #c2185b}
+  .chips.mat .chip{font-size:12px;min-height:30px;padding:4px 12px;background:rgba(255,255,255,.82)}
+  .chips.mat .chip.on{background:#7c3aed;box-shadow:0 3px 0 #4c1d95}
+  .chip:active{transform:translateY(2px)}
+  .chips.colors{top:88px;display:none;align-items:center;gap:6px}
+  #squishBoard.crispy .chips.colors{display:flex}
+  #squishBoard.crispy #squishWrap{padding-top:162px}
+  .chips.layers{top:124px;display:none;align-items:center}
+  #squishBoard.crispy .chips.layers{display:flex}
+  .layerBtn{font-size:12px;min-height:30px;padding:4px 12px}
+  #layerPlus{background:#7c3aed;color:#fff;box-shadow:0 3px 0 #4c1d95}
+  .layerBtn.off{opacity:.38}
+  #layerLabel{font-size:12px;padding:6px 10px}
+  .colorlab{font-size:11px;font-weight:900;color:#8a739e;background:rgba(255,255,255,.85);
+    border-radius:99px;padding:5px 8px;box-shadow:0 3px 0 #f0dcf7;white-space:nowrap}
+  .swatch{position:relative;width:27px;height:27px;min-height:27px;border-radius:50%;padding:0;flex:none;
+    border:3px solid #fff;box-shadow:0 2px 0 #ecd9f7,0 4px 10px rgba(90,40,140,.18)}
+  .swatch.on{box-shadow:0 0 0 2px #7c3aed,0 2px 0 #ecd9f7;transform:scale(1.14)}
+  .swatch.custom{background:conic-gradient(#ff5c8a,#ffb03d,#ffe93d,#4ade80,#38b6e8,#9b6ef3,#ff5c8a)}
+  .swatch.custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:none}
+  #squishWrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:84px 0 30px}
+  #squishCanvas{display:block;cursor:pointer;touch-action:none}
+  /* ---- fizz bag （爆浆袋：真空袋里长按捏爆汽水球） ---- */
+  #fizzBoard{background:radial-gradient(ellipse 95% 60% at 50% 42%,#4b3577 0%,#2e2560 55%,#1a1745 100%)}
+  #fizzCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+  .fizzTop{position:absolute;top:10px;left:0;right:0;display:flex;justify-content:space-between;align-items:center;
+    padding:0 14px;z-index:7;pointer-events:none}
+  .fizzTitle{background:rgba(255,255,255,.92);color:#33256e;font-size:14px;font-weight:900;
+    border-radius:99px;padding:6px 13px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+  .fizzCount{background:#ff9ec0;color:#5c1440;font-size:15px;font-weight:900;border-radius:99px;
+    padding:6px 14px;box-shadow:0 3px 0 rgba(0,0,0,.25);font-variant-numeric:tabular-nums}
+  .fizzCount.pop{animation:fizzcountpop .35s cubic-bezier(.34,1.8,.64,1)}
+  @keyframes fizzcountpop{0%{transform:scale(1.45) rotate(-4deg)}100%{transform:scale(1)}}
+  .fizzAgain{position:absolute;left:50%;bottom:40px;transform:translateX(-50%) translateY(8px);z-index:8;
+    background:#3d7bff;color:#fff;font-size:15px;font-weight:900;border-radius:99px;padding:10px 22px;
+    box-shadow:0 4px 0 #2456c9,0 10px 20px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+  .fizzAgain.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+  .fizzAgain:active{transform:translateX(-50%) translateY(3px);box-shadow:0 1px 0 #2456c9}
+  #fizzHint{color:#d6dcff;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+  /* tabs */
+  nav{position:relative;z-index:5;display:flex;gap:7px;padding:12px 12px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .tab{flex:1;border-radius:20px;padding:9px 2px 8px;background:#fff;box-shadow:0 4px 0 #ecd9f7;
+    font-size:14px;font-weight:900;color:#8a739e;transition:transform .1s;white-space:nowrap}
+  .tab .ic{display:block;font-size:22px;line-height:1.15}
+  .tab.on{background:#2b1845;color:#fff;box-shadow:0 4px 0 #120a24}
+  .tab:active{transform:translateY(3px);box-shadow:0 1px 0 #ecd9f7}
+  @media(prefers-reduced-motion:reduce){.bub.gold,.stat.combo-hot{animation:none}}
+</style>
+</head>
+<body>
+<div id="phone">
+  <header>
+    <div class="toprow">
+      <div>
+        <h1>解压<span class="pink">戳戳</span><span class="cyan">乐</span></h1>
+        <div class="sub">戳它！捏它！戳爆它！压力退退退</div>
+      </div>
+      <button class="iconbtn" id="soundBtn" aria-label="开关声音">🔊</button>
+      <button class="iconbtn" id="resetBtn" aria-label="重新开始" style="margin-left:0">↺</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="lab">戳戳分</div><div class="val" id="scoreVal">0</div></div>
+      <div class="stat" id="comboStat"><div class="lab">连戳 COMBO</div><div class="val" id="comboVal">×0</div></div>
+      <div class="stat"><div class="lab">已戳爆</div><div class="val" id="poppedVal" style="color:#00a3c4">0</div></div>
+    </div>
+    <div class="stress">
+      <div class="srow"><span>😤 压力值</span><b id="stressText">100% · 快戳我！</b></div>
+      <div class="track"><div id="stressFill"></div></div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section class="board on" id="bubbleBoard" aria-label="泡泡纸">
+      <div id="bubbles"></div>
+      <div class="hint">👆 点一点 · 划一划 · 一排排戳爆它</div>
+    </section>
+    <section class="board" id="mochiBoard" aria-label="捏捏团子">
+      <div id="mochis"></div>
+      <div class="hint">🫳 使劲捏团子 · 捏满就会爆开花</div>
+    </section>
+    <section class="board" id="balloonBoard" aria-label="戳气球">
+      <div id="balloonSky" style="position:absolute;inset:0"></div>
+      <div class="hint">🎈 气球飘上来啦 · 别让它跑掉</div>
+    </section>
+    <section class="board" id="squishBoard" aria-label="捏捏乐">
+      <div class="chips" id="squishChips">
+        <button class="chip on" data-shape="paw">🐾 猫爪</button>
+        <button class="chip" data-shape="pudding">🍮 拉丝布丁</button>
+        <button class="chip" data-shape="peach">🍑 水蜜桃</button>
+        <button class="chip" data-shape="bear">🐻 小熊</button>
+      </div>
+      <div class="chips mat" id="matChips">
+        <button class="chip on" data-mat="foam">🫧 慢回弹</button>
+        <button class="chip" data-mat="crispy">🍫 脆皮咔嚓</button>
+      </div>
+      <div class="chips colors" id="colorChips" aria-label="脆壳颜色">
+        <span class="colorlab">脆壳</span>
+        <button class="swatch on" data-color="#d6336c" style="background:#d6336c" aria-label="脆壳樱花粉"></button>
+        <button class="swatch" data-color="#1971c2" style="background:#1971c2" aria-label="脆壳天空蓝"></button>
+        <button class="swatch" data-color="#6741d9" style="background:#6741d9" aria-label="脆壳葡萄紫"></button>
+        <button class="swatch" data-color="#099268" style="background:#099268" aria-label="脆壳翡翠绿"></button>
+        <button class="swatch" data-color="#e8590c" style="background:#e8590c" aria-label="脆壳蜜桃橙"></button>
+        <button class="swatch" data-color="#cc7a00" style="background:#cc7a00" aria-label="脆壳金黄"></button>
+        <label class="swatch custom" id="customSwatch" aria-label="自己选脆壳颜色"><input type="color" id="customColor" value="#d6336c" aria-label="自己选脆壳颜色"></label>
+      </div>
+      <div class="chips layers" id="layerChips" aria-label="脆壳层数">
+        <button class="chip layerBtn off" id="layerMinus" aria-label="少裹一层">－ 少一层</button>
+        <span class="colorlab" id="layerLabel">脆壳 1层</span>
+        <button class="chip layerBtn" id="layerPlus" aria-label="再裹一层脆壳">＋ 再裹一层</button>
+      </div>
+      <div id="squishWrap"><canvas id="squishCanvas" role="img" aria-label="捏捏乐，用手指按它、揉它"></canvas></div>
+      <div class="hint" id="squishHint">🫳 按出坑 · 多指一起捏 · 拖着揉 · 松手看它慢慢鼓回来</div>
+    </section>
+    <section class="board" id="fizzBoard" aria-label="爆浆汽水袋">
+      <canvas id="fizzCanvas" role="img" aria-label="透明真空袋里有六个汽水大球，长按一个球把它捏爆，爆开后用手指滑动搅动液体"></canvas>
+      <div class="fizzTop"><span class="fizzTitle" id="fizzTitle">🍓 草莓蓝莓汽水袋</span><span class="fizzCount" id="fizzCount">0 / 6</span></div>
+      <button class="fizzAgain" id="fizzAgain">↺ 换一袋新的</button>
+      <div class="hint" id="fizzHint">🫳 长按大球捏爆它 · 爆开的液体能手指搅一搅</div>
+    </section>
+    <div id="fx" style="position:absolute;inset:0;pointer-events:none;z-index:20"></div>
+    <div id="banner"><div><div class="big" id="bannerBig"></div><div class="small" id="bannerSmall"></div></div></div>
+  </main>
+
+  <nav>
+    <button class="tab on" data-mode="bubble"><span class="ic">🫧</span>泡泡纸</button>
+    <button class="tab" data-mode="mochi"><span class="ic">🍡</span>捏团子</button>
+    <button class="tab" data-mode="balloon"><span class="ic">🎈</span>戳气球</button>
+    <button class="tab" data-mode="squish"><span class="ic">🧸</span>捏捏乐</button>
+    <button class="tab" data-mode="fizz"><span class="ic">🥤</span>爆浆袋</button>
+  </nav>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var stage=$("stage"),fx=$("fx");
+var score=0,popped=0,combo=0,comboTimer=null,stress=100,soundOn=true,mode="bubble";
+var PALETTES=[
+  ["#ffd1e8","#ff8fc0"],["#bdefff","#5cc8f2"],["#d8f7c8","#7ed957"],
+  ["#ffe9a8","#ffc93d"],["#e3d4ff","#a678f0"],["#ffd9c2","#ff9a62"]
+];
+var CONFETTI=["#ff2e7e","#00c2e8","#ffd93d","#7ed957","#a678f0","#ff9a62"];
+function rnd(a,b){return a+Math.random()*(b-a)}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
+
+/* ---------- sound (synthesized, no files) ---------- */
+var AC=null;
+function audio(){
+  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(AC&&AC.state==="suspended")AC.resume();
+  return AC;
+}
+function tone(f0,f1,dur,type,vol){
+  if(!soundOn)return;var ac=audio();if(!ac)return;
+  var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+  o.type=type||"sine";o.frequency.setValueAtTime(f0,t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  g.gain.setValueAtTime(vol||.25,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur+.02);
+}
+function noiseBurst(dur,vol,freq){
+  if(!soundOn)return;var ac=audio();if(!ac)return;
+  var n=Math.floor(ac.sampleRate*dur),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  var src=ac.createBufferSource();src.buffer=buf;
+  var f=ac.createBiquadFilter();f.type="bandpass";f.frequency.value=freq||1800;f.Q.value=.8;
+  var g=ac.createGain();g.gain.value=vol||.3;
+  src.connect(f);f.connect(g);g.connect(ac.destination);src.start();
+}
+/* ---------- sand-rustle engine （捏捏乐沙沙声） ----------
+   Real squishy sound is granular: silicone rubbing on skin, foam grains
+   shifting, a crispy shell breaking into crumbs. No pitched tones at all —
+   just filtered noise. A looping noise voice runs while you touch the toy:
+   its loudness and brightness follow how hard/fast the hand moves and it
+   decays to silence when the hand is still, with random flutter so it
+   crackles like grains instead of hissing like static. Discrete grain
+   bursts and soft puffs layer on top for presses, peeling and release. */
+var noiseBuf=null;
+function getNoiseBuf(ac){
+  if(noiseBuf)return noiseBuf;
+  var n=ac.sampleRate*2,fade=4096,i;
+  noiseBuf=ac.createBuffer(1,n,ac.sampleRate);
+  var d=noiseBuf.getChannelData(0),tmp=new Float32Array(n+fade);
+  for(i=0;i<n+fade;i++)tmp[i]=Math.random()*2-1;
+  for(i=0;i<n;i++){ /* fold the tail into the head so the loop is seamless */
+    d[i]=i<fade?tmp[i]*(i/fade)+tmp[n+i]*(1-i/fade):tmp[i];
+  }
+  return noiseBuf;
+}
+var sand=null,sandLevel=0,sandBright=0,sandBus=null;
+function getSandBus(ac){ /* gentle limiter so stacked grains never clip harsh */
+  if(!sandBus){
+    sandBus=ac.createDynamicsCompressor();
+    sandBus.threshold.value=-18;sandBus.knee.value=24;sandBus.ratio.value=8;
+    sandBus.attack.value=.003;sandBus.release.value=.18;
+    sandBus.connect(ac.destination);
+  }
+  return sandBus;
+}
+function ensureSand(){
+  if(!soundOn)return null;
+  var ac=audio();if(!ac)return null;
+  if(sand)return sand;
+  var buf=getNoiseBuf(ac);
+  function layer(rate,type,freq,q){
+    var src=ac.createBufferSource();src.buffer=buf;src.loop=true;src.playbackRate.value=rate;
+    var f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
+    var g=ac.createGain();g.gain.value=0;
+    src.connect(f);f.connect(g);g.connect(getSandBus(ac));src.start();
+    return {f:f,g:g};
+  }
+  /* bright grain layer + soft low body layer (the silicone rub underneath) */
+  var hi=layer(1,"bandpass",3200,.55),lo=layer(.62,"bandpass",900,.7);
+  sand={ac:ac,hi:hi,lo:lo};
+  return sand;
+}
+/* 沙沙声只属于猫爪和拉丝布丁：慢回弹时是主声，脆皮时降成底噪，
+   让咔嚓脆响压在上面。小熊和水蜜桃完全不用沙沙层——连续底噪、
+   沙粒、沙 puff 全部关掉（脆皮模式也一样，不留底噪），小熊只留
+   干硬敲击/回弹，水蜜桃只留湿润史莱姆吧唧咕叽气泡，脆皮再加脆响。
+   sandKick / sandGrains / sandPuff 都先过 sandAllowed() 这道门。 */
+function sandAllowed(){
+  return typeof squishShape==="undefined"||
+    (squishShape!=="bear"&&squishShape!=="peach");
+}
+function sandScale(){return (typeof squishMat!=="undefined"&&shellOn())?.55:1}
+/* 猫爪/拉丝布丁的沙沙声参数，保持原样不动。 */
+function shapeVoice(){
+  return{decay:6.5,brightDecay:2.6,flutterBase:.7,flutterAmp:.6,
+    hiBase:2300,hiLevel:2400,hiBright:2300,loBase:720,loLevel:680,hiGain:1,loGain:.6,
+    gainTau:.022,loTau:.04,freqTau:.05,grainFreq:1,grainDur:1,grainRate:[.85,1.3],
+    grainQ:[1.1,2.6],grainVol:1,puffFreq:1,puffDur:1,puffRate:[.92,1.08],puffHp:850,
+    puffQ:.6,puffVol:1,curveBase:.4,curveAmp:.85};
+}
+function sandKick(amount,bright){
+  if(!soundOn||!sandAllowed()||!ensureSand())return;
+  sandLevel=Math.min(1.15,sandLevel+amount);
+  if(bright!=null)sandBright=Math.max(sandBright,bright);
+}
+function sandUpdate(dt){
+  if(!sand)return;
+  var v=shapeVoice();
+  if(!sandAllowed()){sandLevel=0;sandBright=0} /* 小熊/水蜜桃：底噪立刻归零，不残留 */
+  sandLevel*=Math.exp(-dt*v.decay);   /* still hand = silence */
+  sandBright*=Math.exp(-dt*v.brightDecay);
+  var t=sand.ac.currentTime;
+  var flutter=v.flutterBase+v.flutterAmp*Math.random();
+  var target=(soundOn&&sandAllowed())?Math.min(.34,sandLevel*.33)*flutter*sandScale():0;
+  sand.hi.g.gain.setTargetAtTime(target*v.hiGain,t,v.gainTau);
+  sand.lo.g.gain.setTargetAtTime(target*v.loGain,t,v.loTau);
+  /* rub harder/faster or break shell: the sand gets brighter */
+  sand.hi.f.frequency.setTargetAtTime(v.hiBase+sandLevel*v.hiLevel+sandBright*v.hiBright,t,v.freqTau);
+  sand.lo.f.frequency.setTargetAtTime(v.loBase+sandLevel*v.loLevel,t,v.freqTau+.01);
+}
+function sandStop(){
+  sandLevel=0;sandBright=0;
+  if(!sand)return;
+  var t=sand.ac.currentTime;
+  sand.hi.g.gain.setTargetAtTime(0,t,.03);
+  sand.lo.g.gain.setTargetAtTime(0,t,.03);
+}
+/* a handful of individual crumbs/grains scattered over a short window */
+function sandGrains(count,window,vol,fLo,fHi){
+  if(!soundOn||!sandAllowed())return;var ac=audio();if(!ac)return;
+  var v=shapeVoice();
+  vol*=sandScale()*v.grainVol; /* crispy: grains are bed, not the headline */
+  var buf=getNoiseBuf(ac),t0=ac.currentTime,i;
+  for(i=0;i<count;i++){
+    var at=t0+Math.random()*window,gd=rnd(.012,.042)*v.grainDur;
+    var src=ac.createBufferSource();src.buffer=buf;src.playbackRate.value=rnd(v.grainRate[0],v.grainRate[1]);
+    var bp=ac.createBiquadFilter();bp.type="bandpass";
+    bp.frequency.value=rnd(fLo,fHi)*v.grainFreq;bp.Q.value=rnd(v.grainQ[0],v.grainQ[1]);
+    var g=ac.createGain();
+    var peak=vol*rnd(.3,1)*(1-(at-t0)/(window+.001)*.5);
+    g.gain.setValueAtTime(0,at);
+    g.gain.linearRampToValueAtTime(peak,at+.003);
+    g.gain.exponentialRampToValueAtTime(.0001,at+gd);
+    src.connect(bp);bp.connect(g);g.connect(getSandBus(ac));
+    src.start(at,rnd(0,1.6));src.stop(at+gd+.02);
+  }
+}
+/* one soft rustle swell: filtered noise under a grainy random envelope,
+   brightness sweeping f0 -> f1 (press = darker as it sinks, release = sigh) */
+function sandPuff(dur,vol,f0,f1){
+  if(!soundOn||!sandAllowed())return;var ac=audio();if(!ac)return;
+  var v=shapeVoice();
+  vol*=sandScale()*v.puffVol; /* crispy: puff stays under the cracks */
+  dur*=v.puffDur;f0*=v.puffFreq;f1*=v.puffFreq;
+  var t=ac.currentTime;
+  var src=ac.createBufferSource();src.buffer=getNoiseBuf(ac);src.loop=true;
+  src.playbackRate.value=rnd(v.puffRate[0],v.puffRate[1]);
+  var hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=v.puffHp;
+  var bp=ac.createBiquadFilter();bp.type="bandpass";bp.Q.value=v.puffQ;
+  bp.frequency.setValueAtTime(f0,t);
+  bp.frequency.exponentialRampToValueAtTime(Math.max(160,f1),t+dur);
+  var g=ac.createGain(),pts=56,curve=new Float32Array(pts),i,u;
+  for(i=0;i<pts;i++){
+    u=i/(pts-1);
+    curve[i]=vol*Math.pow(Math.sin(Math.PI*u),1.25)*(v.curveBase+v.curveAmp*Math.random());
+  }
+  curve[0]=0;curve[pts-1]=0;
+  g.gain.setValueCurveAtTime(curve,t,dur);
+  src.connect(hp);hp.connect(bp);bp.connect(g);g.connect(getSandBus(ac));
+  src.start(t,rnd(0,1.4));src.stop(t+dur+.03);
+}
+/* ---- per-shape discrete voices （小熊/水蜜桃的全部声音，没有沙沙） ----
+   小熊 (hard): only dry knocks/thuds and a fast hard spring-back —
+   low pitched body plus a dull lowpass tap, no grain/scrape layer.
+   水蜜桃 (slime): wet 吧唧 squelch on press, sticky 咕叽 while dragging,
+   a stringy peel with bubble pops on release.
+   scale<1 tucks them under crispy cracks. */
+function shapedNoise(dur,vol,f0,f1,type,q,delay,attack){
+  if(!soundOn)return;var ac=audio();if(!ac)return;
+  var t=ac.currentTime+(delay||0);
+  var src=ac.createBufferSource();src.buffer=getNoiseBuf(ac);src.loop=true;
+  src.playbackRate.value=rnd(.55,.8);
+  var f=ac.createBiquadFilter();f.type=type||"bandpass";f.Q.value=q||1;
+  f.frequency.setValueAtTime(f0,t);
+  f.frequency.exponentialRampToValueAtTime(Math.max(80,f1),t+dur);
+  var g=ac.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+(attack==null?Math.min(.03,dur*.3):attack));
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  src.connect(f);f.connect(g);g.connect(getSandBus(ac));
+  src.start(t,rnd(0,1.4));src.stop(t+dur+.03);
+}
+function lowTone(f0,f1,dur,vol,delay,type,attack){
+  if(!soundOn)return;var ac=audio();if(!ac)return;
+  var t=ac.currentTime+(delay||0);
+  var o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||"sine";
+  o.frequency.setValueAtTime(f0,t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+dur);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+(attack==null?.012:attack));
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(getSandBus(ac));o.start(t);o.stop(t+dur+.02);
+}
+function bubblePop(vol,delay){
+  /* a trapped slime bubble bursting: tiny rising blip, mostly felt */
+  var base=rnd(420,780);
+  lowTone(base,base*rnd(1.7,2.3),rnd(.04,.07),vol,delay,"sine");
+  shapedNoise(.03,vol*.5,base*1.6,base*2.4,"bandpass",2.2,delay);
+}
+function sndBearPress(scale){
+  scale=scale==null?1:scale;
+  lowTone(rnd(140,165),60,.1,.3*scale,0,"sine");          /* dry thud */
+  lowTone(rnd(300,360),135,.055,.08*scale,0,"triangle");  /* hard foam knock */
+  shapedNoise(.045,.12*scale,720,320,"lowpass",.7,0);     /* dull tap, not a scrape */
+}
+function sndBearTick(v,scale){
+  scale=scale==null?1:scale;
+  lowTone(rnd(165,210),88,.05,.075*scale*(0.7+v),0,"triangle"); /* short dry knock */
+  if(Math.random()<.55)shapedNoise(.035,.06*scale,640,340,"lowpass",.7,0);
+}
+/* 一声圆润的「咚」：像轻敲空心木头/低音鼓。纯低频正弦基频慢慢
+   滑低、长尾巴收掉，只带一点点二倍泛音撑起空心感；完全没有噪声
+   摩擦、没有尖锐成分，听着舒服。 */
+function sndDong(f0,vol,delay){
+  lowTone(f0,f0*.6,.38,vol,delay||0,"sine",.009);
+  lowTone(f0*2.02,f0*1.3,.15,vol*.2,delay||0,"sine",.007);
+}
+var lastBearDong=0;
+function sndBearStretch(L,scale){
+  scale=scale==null?1:scale;
+  /* 拉开就一声低沉的咚。拖动触发很密，节流到约 240ms 一声，
+     慢慢拉就是咚……咚……，不叠成一团。拉得越开咚得越低、稍响。 */
+  var now=performance.now();
+  if(now-lastBearDong<240)return;
+  lastBearDong=now;
+  var t=Math.max(0,Math.min(1,L/.4)); /* 小熊最多拉开约 .4 */
+  sndDong(116-26*t,(.24+.1*t)*scale,0);
+}
+function sndBearRelease(scale,power){
+  scale=scale==null?1:scale;
+  power=power==null?.65:Math.max(0,Math.min(1,power));
+  /* 松手弹回：咚咚两下——第一下低沉饱满，第二下隔约 190ms
+     稍高稍轻，像弹回来落定。拉得越开第一下越低越响。 */
+  var v=scale*(.8+.4*power);
+  sndDong(102-16*power,.32*v,0);
+  sndDong(126-14*power,.19*v,.19);
+  lastBearDong=performance.now();
+}
+function sndSlimePress(scale){
+  scale=scale==null?1:scale;
+  shapedNoise(.21,.17*scale,1150,300,"lowpass",.7,0);    /* wet 吧唧 squelch */
+  shapedNoise(.14,.07*scale,720,360,"bandpass",1.1,.015); /* sticky gurgle body */
+  lowTone(rnd(225,265),66,.19,.13*scale,0,"sine");        /* soft wet weight */
+  var n=2+Math.floor(Math.random()*3),i;
+  for(i=0;i<n;i++)bubblePop(rnd(.025,.055)*scale,rnd(.02,.16));
+}
+function sndSlimeDrag(v,scale){
+  scale=scale==null?1:scale;
+  shapedNoise(.14,.06*scale*(0.7+v*.6),680,340,"bandpass",1.25,0); /* 咕叽 */
+  shapedNoise(.1,.035*scale,850,1500,"bandpass",1.6,.02);          /* sticky strings parting */
+  lowTone(rnd(190,240),95,.11,.05*scale,0,"sine");
+  if(Math.random()<.55)bubblePop(rnd(.02,.045)*scale,rnd(0,.08));
+  if(Math.random()<.3)bubblePop(rnd(.015,.035)*scale,rnd(.05,.13));
+}
+function sndSlimeRelease(depth,scale){
+  scale=scale==null?1:scale;
+  var dur=.3+.28*Math.min(1.3,depth);
+  shapedNoise(dur,.085*scale,430,1280,"bandpass",1.5,0);  /* 拉丝粘连: sticky peel rising */
+  shapedNoise(dur*.8,.04*scale,600,1500,"bandpass",2,.03);
+  lowTone(165,330,dur*.85,.045*scale,0,"sine");           /* strings stretching thin */
+  var n=4+Math.floor(Math.random()*3),i;
+  for(i=0;i<n;i++)bubblePop(rnd(.02,.05)*scale,(i+Math.random())/n*dur);
+  /* final 吧唧 as the last string lets go */
+  shapedNoise(.13,.1*scale,900,320,"lowpass",.7,dur*.92);
+  lowTone(210,72,.14,.09*scale,dur*.92,"sine");
+  bubblePop(.06*scale,dur*.95);
+}
+var lastVoiceTick=0;
+function voiceTickReady(ms){
+  var now=performance.now();
+  if(now-lastVoiceTick<ms)return false;
+  lastVoiceTick=now;return true;
+}
+function sndPop(){var p=1+Math.min(combo,24)*.035;tone(620*p,140,.11,"sine",.32);noiseBurst(.05,.16,2400)}
+function sndGold(){[880,1174,1568].forEach(function(f,i){setTimeout(function(){tone(f,f,.16,"triangle",.26)},i*55)});noiseBurst(.12,.12,3200)}
+function sndSquish(){tone(rnd(380,520),150,.14,"sine",.3);tone(rnd(900,1200),500,.07,"triangle",.08)}
+function sndBang(){noiseBurst(.16,.5,900);tone(300,60,.18,"triangle",.35)}
+function sndFanfare(){[523,659,784,1046].forEach(function(f,i){setTimeout(function(){tone(f,f,.22,"triangle",.28)},i*95)})}
+function buzz(ms){if(navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}}
+
+/* ---------- score / combo / stress ---------- */
+function renderStats(){
+  $("scoreVal").textContent=score;
+  $("comboVal").textContent="×"+combo;
+  $("poppedVal").textContent=popped;
+  $("comboStat").classList.toggle("combo-hot",combo>=10);
+  var s=Math.max(0,Math.round(stress));
+  $("stressFill").style.width=s+"%";
+  $("stressFill").classList.toggle("low",s<=30);
+  var label=s>75?"快戳我！":s>50?"有点爽了":s>30?"压力在掉…":s>8?"快没压力啦":"🧘 完全放松！";
+  $("stressText").textContent=s+"% · "+label;
+}
+function addScore(base,x,y,noPop){
+  combo++;clearTimeout(comboTimer);
+  comboTimer=setTimeout(function(){combo=0;renderStats()},1400);
+  var gain=base+Math.floor(combo/5);
+  score+=gain;if(!noPop)popped++;
+  stress=Math.max(0,stress-1.1);
+  if(stress<=0){stress=100;showBanner("🧘 压力清零！","新的一波压力来了，继续戳！");
+    if(mode==="squish"){
+      if(sandAllowed()){sandGrains(24,.45,.14,2200,6500);sandPuff(.5,.15,4500,2000);sandKick(.6,1)}
+      if(shellOn())sndCrunch();
+      if(squishShape==="bear")sndBearRelease(.9);       /* 小熊/桃子庆祝也只有芯声（+脆响） */
+      else if(squishShape==="peach")sndSlimeRelease(.9,.9)}
+    else sndFanfare();
+    confettiRain();}
+  floater(x,y,"+"+gain,combo>=10?"#ff2e7e":"#7c3aed",combo>=15?26:19);
+  renderStats();
+}
+function stageXY(el){
+  var r=el.getBoundingClientRect(),s=stage.getBoundingClientRect();
+  return {x:r.left+r.width/2-s.left,y:r.top+r.height/2-s.top};
+}
+function floater(x,y,text,color,size){
+  var d=document.createElement("div");d.className="floater";d.textContent=text;
+  d.style.left=x+"px";d.style.top=y+"px";d.style.color=color;d.style.fontSize=(size||19)+"px";
+  fx.appendChild(d);
+  d.animate([{transform:"translate(-50%,-50%) scale(.6)",opacity:1},
+             {transform:"translate(-50%,-190%) scale(1.15) rotate("+rnd(-8,8)+"deg)",opacity:0}],
+            {duration:650,easing:"cubic-bezier(.2,.8,.4,1)"}).onfinish=function(){d.remove()};
+}
+function burst(x,y,n,big){
+  for(var i=0;i<(n||10);i++){
+    var p=document.createElement("div");p.className="particle";
+    var sz=rnd(5,big?13:9);
+    p.style.width=sz+"px";p.style.height=sz+"px";
+    p.style.left=x+"px";p.style.top=y+"px";
+    p.style.background=pick(CONFETTI);
+    if(Math.random()<.4)p.style.borderRadius="2px";
+    fx.appendChild(p);
+    var ang=Math.random()*Math.PI*2,dist=rnd(34,big?110:72);
+    p.animate([
+      {transform:"translate(-50%,-50%) rotate(0deg)",opacity:1},
+      {transform:"translate("+(Math.cos(ang)*dist- sz/2)+"px,"+(Math.sin(ang)*dist+44)+"px) rotate("+rnd(-260,260)+"deg)",opacity:0}
+    ],{duration:rnd(420,720),easing:"cubic-bezier(.15,.8,.4,1)"}).onfinish=(function(el){return function(){el.remove()}})(p);
+  }
+}
+function confettiRain(){
+  var w=stage.clientWidth;
+  for(var i=0;i<46;i++)burst(rnd(0,w),rnd(-10,stage.clientHeight*.35),1,true);
+}
+var bannerTimer=null;
+function showBanner(big,small){
+  $("bannerBig").textContent=big;$("bannerSmall").textContent=small||"";
+  var b=$("banner");b.classList.remove("show");void b.offsetWidth;b.classList.add("show");
+  clearTimeout(bannerTimer);bannerTimer=setTimeout(function(){b.classList.remove("show")},1500);
+}
+function shakeStage(){stage.classList.remove("shake");void stage.offsetWidth;stage.classList.add("shake")}
+
+/* ---------- mode 1: bubble wrap ---------- */
+var bubbleTheme=0,bubblesLeft=0;
+function buildBubbles(){
+  var wrap=$("bubbles");wrap.innerHTML="";
+  var pal=PALETTES[bubbleTheme%PALETTES.length];bubbleTheme++;
+  bubblesLeft=48;
+  var goldIdx=Math.floor(Math.random()*48);
+  for(var i=0;i<48;i++){
+    var b=document.createElement("button");
+    b.className="bub"+(i===goldIdx?" gold":"");
+    b.setAttribute("aria-label","泡泡");
+    b.style.setProperty("--b1",pal[0]);b.style.setProperty("--b2",pal[1]);
+    wrap.appendChild(b);
+  }
+}
+function popBubble(b){
+  if(!b||b.classList.contains("popped"))return;
+  var gold=b.classList.contains("gold");
+  b.classList.add("popped");b.classList.remove("gold");
+  var p=stageXY(b);
+  if(gold){sndGold();burst(p.x,p.y,26,true);buzz([20,30,40]);addScore(10,p.x,p.y);floater(p.x,p.y-26,"✨ 金泡泡!","#e8930c",20);}
+  else{sndPop();burst(p.x,p.y,7);buzz(8);addScore(1,p.x,p.y);}
+  bubblesLeft--;
+  if(bubblesLeft<=0){
+    setTimeout(function(){
+      showBanner("🎉 全戳爆啦！","换一张新的泡泡纸，继续！");
+      sndFanfare();confettiRain();shakeStage();buildBubbles();
+    },380);
+  }
+}
+
+/* ---------- mode 2: mochi ---------- */
+var FACES=["😊","🥺","😆","😌","🤭","😋","🫠","😴","🥰"];
+var SQUISH_FACES=["😖","😵","🤪","😫","🫨"];
+function buildMochis(){
+  var wrap=$("mochis");wrap.innerHTML="";
+  for(var i=0;i<9;i++)wrap.appendChild(makeMochi());
+}
+function makeMochi(){
+  var pal=pick(PALETTES);
+  var m=document.createElement("button");m.className="mochi born";
+  m.setAttribute("aria-label","捏捏团子");
+  m.dataset.hp=String(4+Math.floor(Math.random()*4)); // 4-7 pokes
+  m.dataset.face=pick(FACES);
+  m.innerHTML='<span class="hp">♥'+m.dataset.hp+'</span>'+
+    '<span class="body" style="--m1:'+pal[0]+';--m2:'+pal[1]+'">'+
+    '<span class="cheek l"></span><span class="cheek r"></span>'+
+    '<span class="face">'+m.dataset.face+'</span></span>';
+  setTimeout(function(){m.classList.remove("born")},450);
+  return m;
+}
+function pokeMochi(m){
+  if(!m||m.dataset.dead)return;
+  var hp=parseInt(m.dataset.hp,10)-1;m.dataset.hp=String(hp);
+  var face=m.querySelector(".face"),hpEl=m.querySelector(".hp");
+  m.classList.remove("jiggle");m.classList.add("squish");
+  face.textContent=pick(SQUISH_FACES);
+  clearTimeout(m._t);
+  m._t=setTimeout(function(){
+    m.classList.remove("squish");m.classList.add("jiggle");
+    if(!m.dataset.dead)face.textContent=m.dataset.face;
+  },110);
+  var p=stageXY(m);
+  if(hp<=0){
+    m.dataset.dead="1";
+    sndBang();sndGold();buzz([30,40,60]);shakeStage();
+    burst(p.x,p.y,30,true);
+    floater(p.x,p.y-30,"💥 爆开花!","#ff2e7e",21);
+    addScore(8,p.x,p.y);
+    m.style.visibility="hidden";
+    setTimeout(function(){
+      var fresh=makeMochi();m.replaceWith(fresh);
+    },520);
+  }else{
+    hpEl.textContent="♥"+hp;
+    sndSquish();buzz(12);
+    burst(p.x,p.y-10,5);
+    addScore(2,p.x,p.y);
+  }
+}
+
+/* ---------- mode 3: balloons ---------- */
+var balloonTimer=null,balloons=[];
+function buildSky(){
+  var sky=$("balloonSky");sky.innerHTML="";balloons=[];
+  for(var i=0;i<4;i++){
+    var c=document.createElement("div");c.className="cloud";
+    c.style.width=rnd(56,96)+"px";c.style.height=rnd(16,22)+"px";
+    c.style.left=rnd(2,78)+"%";c.style.top=rnd(4,42)+"%";
+    sky.appendChild(c);
+  }
+}
+function spawnBalloon(startY){
+  if(mode!=="balloon")return;
+  var sky=$("balloonSky"),pal=pick(PALETTES);
+  var b=document.createElement("button");b.className="balloon";
+  b.setAttribute("aria-label","气球");
+  var gold=Math.random()<.1;
+  if(gold)pal=["#ffe873","#ffb800"];
+  b.innerHTML='<span class="skin" style="--c1:'+pal[0]+';--c2:'+pal[1]+'"></span>'+
+    '<span class="bface">'+(gold?"⭐":pick(["😊","😆","🥳","😜","🤩"]))+'</span>'+
+    '<span class="knot" style="--c2:'+pal[1]+'"></span><span class="string"></span>';
+  b.dataset.gold=gold?"1":"";
+  var w=stage.clientWidth,h=stage.clientHeight;
+  var obj={el:b,x:rnd(6,Math.max(10,w-86)),y:(typeof startY==="number"?startY:h+30),speed:rnd(1.15,2.1),phase:rnd(0,6.28),dead:false};
+  b.style.left="0px";b.style.top="0px";
+  sky.appendChild(b);balloons.push(obj);
+}
+function balloonLoop(){
+  if(mode!=="balloon")return;
+  var h=stage.clientHeight;
+  balloons=balloons.filter(function(o){
+    if(o.dead)return false;
+    o.y-=o.speed;o.phase+=.045;
+    o.el.style.transform="translate("+(o.x+Math.sin(o.phase)*13)+"px,"+o.y+"px) rotate("+Math.sin(o.phase)*5+"deg)";
+    if(o.y<-170){o.el.remove();return false}
+    return true;
+  });
+  requestAnimationFrame(balloonLoop);
+}
+function startBalloons(){
+  buildSky();
+  var h=stage.clientHeight;
+  [0.62,0.42,0.78,0.22].forEach(function(f,i){setTimeout(function(){spawnBalloon(h*f)},i*220)});
+  clearInterval(balloonTimer);
+  balloonTimer=setInterval(spawnBalloon,1050);
+  requestAnimationFrame(balloonLoop);
+}
+function stopBalloons(){clearInterval(balloonTimer);balloonTimer=null}
+function popBalloon(b){
+  var obj=null;
+  balloons.forEach(function(o){if(o.el===b)obj=o});
+  if(!obj||obj.dead)return;
+  obj.dead=true;
+  var p=stageXY(b),gold=!!b.dataset.gold;
+  sndBang();if(gold)sndGold();
+  buzz(gold?[25,35,50]:18);shakeStage();
+  burst(p.x,p.y,gold?32:18,true);
+  if(gold)floater(p.x,p.y-30,"⭐ 金气球!","#e8930c",20);
+  addScore(gold?12:3,p.x,p.y);
+  b.remove();
+}
+
+/* ---------- mode 4: squishy （捏捏乐：局部凹坑 + 慢回弹 + 脆皮） ---------- */
+/* Like a real slow-rise squishy: the finger sinks a local dent, material
+   bulges out around it, and on release the dent creeps back over seconds
+   (fast at first, then a long tail). Crispy mode adds a chocolate shell
+   that crackles and cracks as you press. */
+var sqCanvas=$("squishCanvas"),sqCtx=sqCanvas.getContext("2d");
+var squishShape="paw",squishMat="foam";
+var shellColor="#d6336c"; /* player-chosen color: the OUTER shell only, never the core */
+/* 玩家自己决定裹几层（1-9层），但裹多层不是一层一层掉：它就是
+   一整块更厚的壳。剥落还是一次剥到露芯（节奏只略慢一点），层数
+   主要改变两件事——手感更硬（见 feel()：凹陷更浅、形变更小、回弹
+   更硬更快，拉伸也更费劲）和脆脆的声响更大（见 sndCrack/sndCrunch：
+   咔嚓更响更脆、碎裂声更多）。shellLayers 是这块壳的厚度，
+   shellPeeled 表示整块壳已经剥完露芯。单层保持原来6、7下剥完
+   的节奏和原来的手感、音量，一点不变。 */
+var shellChosen=1,shellLayers=1,shellPeeled=false;
+function shellOn(){return squishMat==="crispy"&&!shellPeeled}
+/* 厚度档位 0-8：0 = 单层（原样），越大壳越厚。音效按选定厚度走，
+   剥完后 scheduled 的收尾脆响也保持同样的响度。 */
+function shellHard(){return squishMat==="crispy"?Math.max(0,shellLayers-1):0}
+function shellLoud(){return 1+shellHard()*.2} /* 9层时脆响约2.6倍音量（封顶防爆） */
+/* 剥落只略慢：块稍小、间隔稍长，9层也只是多捏几下，不是剥9遍 */
+function shellPatchScale(){return Math.max(.8,Math.pow(.97,shellHard()))}
+function shellCadence(){return 1+Math.min(.48,.06*shellHard())}
+function shellDragFactor(){return 1+Math.min(.4,.05*shellHard())}
+function hexToRgb(h){
+  h=h.replace("#","");
+  if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+}
+function mixRgb(a,b,t){return a.map(function(v,i){return Math.round(v+(b[i]-v)*t)})}
+function rgbCss(c,a){return "rgba("+c[0]+","+c[1]+","+c[2]+","+(a==null?1:a)+")"}
+/* The core keeps each shape's own original colors (pink paw, yellow
+   pudding, pink peach, tan bear) — exactly as in slow-rise mode. The color
+   picker (preset swatches and the custom picker alike) recolors only the
+   outer shell, never the core. A too-pale custom color is deepened just
+   enough that the shell stays clearly darker than the light core, so
+   peeled spots read instantly. */
+function luminance(c){
+  var v=c.map(function(n){n/=255;return n<=.03928?n/12.92:Math.pow((n+.055)/1.055,2.4)});
+  return .2126*v[0]+.7152*v[1]+.0722*v[2];
+}
+function shellPalette(){
+  var def=SHAPE_DEFS[squishShape],w=[255,255,255];
+  var shell=hexToRgb(shellColor),guard=0;
+  while(luminance(shell)>.26&&guard++<8)shell=mixRgb(shell,[0,0,0],.18);
+  /* 裹得越厚颜色越深：一眼看出这块壳有多厚 */
+  var thicken=Math.min(.45,.09*Math.max(0,shellLayers-1));
+  if(thicken)shell=mixRgb(shell,[0,0,0],thicken);
+  return {
+    light:def.light,base:def.base,deep:def.deep,accent:def.accent,
+    shellDark:rgbCss(mixRgb(shell,[0,0,0],.35)),
+    shellMid:rgbCss(shell),
+    shellLight:rgbCss(mixRgb(shell,w,.3)),
+    shellRgb:shell
+  };
+}
+var dents=[],shellHoles=[],flakes=[],peelCoverage=0,peelStage=0,lastCrunch=0,lastPeelAt=0,sqPointers={};
+var stretches=[]; /* grab-and-pull stretch fields, one per finger （布丁/小熊） */
+/* 布丁拉得长、阻力小、松手慢慢缩；小熊硬：拉不太长、阻力大、松手快速弹回 */
+var STRETCH_CFG={
+  pudding:{maxPull:.92,resist:.92,thin:.38,wAxis:.78,wTip:.38,wCap:1.08,
+    centerY:.09,halfX:.62,halfY:.51,grabX:.5,grabY0:-.35,grabY1:.5,
+    followK:16,springK:13,springDamp:4.1,flick:.3,minStretch:.15,
+    cheer1:.5,cheer2:.72,crackAt:.5,dentEaseAt:.18,score1:.45,score2:.72,hardAt:.5},
+  bear:{maxPull:.4,resist:.7,thin:.16,wAxis:.62,wTip:.26,wCap:.9,
+    centerY:.08,halfX:.7,halfY:.68,grabX:.55,grabY0:-.45,grabY1:.55,
+    followK:11,springK:62,springDamp:10,flick:.12,minStretch:.08,
+    cheer1:.17,cheer2:.29,crackAt:.25,dentEaseAt:.1,score1:.17,score2:.29,hardAt:.21}
+};
+/* Per-shape feel. 猫爪/拉丝布丁 keep the original slow-rise numbers exactly.
+   小熊 is a hard squishy: the dent stays shallow, the body barely bulges,
+   and it pops back fast. 水蜜桃 is slime: it sinks deep, flows and slumps
+   flat, smears sticky trails when dragged, and on release a sticky peak
+   lifts, collapses and the whole body jelly-wobbles while the dent creeps
+   back over seconds. Crispy mode keeps the same soft/hard split in its
+   peel thresholds. Peeling pace: about 6-7 pinches bare the core.
+   One press shatters off one big chunk plus two smaller pieces beside
+   it; holding or dragging drops one more medium chunk at a moderate
+   cadence. Patch sizes are tuned to each shape's area (the paw's toes
+   and the bear's ears need slightly bigger bites, the smaller pudding
+   slightly smaller) so every shape finishes in a similar 6-7 pinches —
+   a satisfying process, neither one big shed nor a chore. */
+var FOAM_FEEL={cap:1,init:.34,sink:2.4,follow:18,relDelay:.14,
+  tauBase:1,tauHold:.45,tauDepth:.5,rBase:.27,rGrow:.15,pull:.44,ring:.06,
+  bulgeX:.09,bulgeY:.045,breathe:.006,gloss:.2,wrinkle:1,print:1,hardAt:.5,
+  scoreHi:.8,scoreMid:.5,trailDepth:.5,trailTau:1.3,trailMin:.45,trailDist:.3,
+  peelHold:.42,peelDrag:.4,peelPatch:.85,peelEvery:.7,peelDragDist:.36,
+  jellyK:0,jellyDamp:0,jellyKick:0};
+var FEEL={
+  paw:Object.assign({},FOAM_FEEL,{peelPatch:1.1}),pudding:FOAM_FEEL,
+  peach:{cap:1.3,init:.55,sink:3.4,follow:7.5,relDelay:.35,
+    tauBase:1.6,tauHold:.5,tauDepth:.8,rBase:.34,rGrow:.16,pull:.68,ring:.11,
+    bulgeX:.17,bulgeY:-.04,breathe:.012,gloss:.38,wrinkle:.25,print:.35,hardAt:.85,
+    scoreHi:1.05,scoreMid:.7,trailDepth:.75,trailTau:2.6,trailMin:.5,trailDist:.22,
+    peelHold:.55,peelDrag:.5,peelPatch:1.1,peelEvery:.78,peelDragDist:.4,
+    jellyK:70,jellyDamp:2.8,jellyKick:.55},
+  bear:{cap:.46,init:.18,sink:1.5,follow:22,relDelay:.02,
+    tauBase:.3,tauHold:.08,tauDepth:.25,rBase:.22,rGrow:.07,pull:.22,ring:.025,
+    bulgeX:.035,bulgeY:.018,breathe:.002,gloss:.1,wrinkle:.5,print:.7,hardAt:.34,
+    scoreHi:.4,scoreMid:.3,trailDepth:.35,trailTau:.5,trailMin:.36,trailDist:.38,
+    peelHold:.23,peelDrag:.21,peelPatch:1.15,peelEvery:.62,peelDragDist:.33,
+    jellyK:220,jellyDamp:9,jellyKick:.4}
+};
+/* 厚壳的手感：层数越多越硬——凹陷上限更浅、落指坑更小、陷下去更
+   费劲，形变（拉扯/隆起/鼓胀）更小，松手回弹更硬更快（tau 更小、
+   延迟更短），果冻晃动也更僵。剥壳门槛和得分门槛跟着凹陷一起
+   缩放，所以厚壳照样剥得动、照样得分，只是捏着明显更硬。
+   单层/慢回弹/已剥完露芯时原样返回，不动原来的手感。 */
+var feelCache={};
+function feel(){
+  var base=FEEL[squishShape],h=shellOn()?shellLayers-1:0;
+  if(h<=0)return base;
+  var key=squishShape+"|"+h;
+  if(feelCache[key])return feelCache[key];
+  var dent=1/(1+h*.13);    /* 凹陷/形变缩放：2层.88 5层.66 9层.49 */
+  var rebound=1/(1+h*.22); /* 回弹缩放：越厚弹回越快越硬 */
+  var f=Object.assign({},base,{
+    cap:base.cap*dent,init:base.init*dent,
+    sink:base.sink*(1-h*.035),follow:base.follow*(1+h*.07),
+    relDelay:base.relDelay*dent,
+    tauBase:base.tauBase*rebound,tauHold:base.tauHold*rebound,
+    tauDepth:base.tauDepth*rebound,
+    rBase:base.rBase*(1-h*.018),rGrow:base.rGrow*dent,
+    pull:base.pull*dent,ring:base.ring*dent,
+    bulgeX:base.bulgeX*dent,bulgeY:base.bulgeY*dent,
+    breathe:base.breathe*dent,wrinkle:base.wrinkle*(1-h*.03),
+    print:base.print*(1-h*.04),hardAt:base.hardAt*dent,
+    scoreHi:base.scoreHi*dent,scoreMid:base.scoreMid*dent,
+    trailDepth:base.trailDepth*dent,trailTau:base.trailTau*rebound,
+    trailMin:base.trailMin*dent,
+    peelHold:base.peelHold*dent,peelDrag:base.peelDrag*dent,
+    jellyK:base.jellyK*(1+h*.35),jellyDamp:base.jellyDamp*(1+h*.18),
+    jellyKick:base.jellyKick*dent,dentScale:dent
+  });
+  feelCache[key]=f;
+  return f;
+}
+/* 厚壳拉伸也更硬：拉不长、阻力大、松手弹回更猛。欢呼/裂壳/得分
+   门槛跟着可拉长度一起缩放，厚壳照样能拉到欢呼。 */
+function stretchCfg(shape){
+  var base=STRETCH_CFG[shape];
+  if(!base)return null;
+  var h=shellOn()?shellLayers-1:0;
+  if(h<=0)return base;
+  var pull=1/(1+h*.14),dent=1/(1+h*.13);
+  return Object.assign({},base,{
+    maxPull:base.maxPull*pull,resist:base.resist*(1+h*.18),
+    thin:base.thin*dent,followK:base.followK*(1+h*.05),
+    springK:base.springK*(1+h*.45),springDamp:base.springDamp*(1+h*.2),
+    flick:base.flick*dent,minStretch:base.minStretch*pull,
+    cheer1:base.cheer1*pull,cheer2:base.cheer2*pull,
+    crackAt:base.crackAt*pull,dentEaseAt:base.dentEaseAt*pull,
+    score1:base.score1*pull,score2:base.score2*pull,
+    hardAt:base.hardAt*pull
+  });
+}
+var jelly=0,jellyV=0,slump=0,slimePeak=null; /* slime wobble / 摊开 / sticky lift peak */
+var shellCanvas=document.createElement("canvas");
+var sqRunning=false,sqLastT=0,sqSize=300,sqTime=0;
+
+function ellipsePts(cx,cy,rx,ry,rot){
+  var pts=[],i,t,x,y;
+  for(i=0;i<56;i++){t=i/56*Math.PI*2;x=Math.cos(t)*rx;y=Math.sin(t)*ry;
+    pts.push([cx+x*Math.cos(rot)-y*Math.sin(rot),cy+x*Math.sin(rot)+y*Math.cos(rot)]);}
+  return pts;
+}
+function chaikin(pts){
+  var out=[],i,a,b;
+  for(i=0;i<pts.length;i++){a=pts[i];b=pts[(i+1)%pts.length];
+    out.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25]);
+    out.push([a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75]);}
+  return out;
+}
+function peachPts(){
+  var pts=[],i,t,x,y;
+  for(i=0;i<72;i++){t=i/72*Math.PI*2;x=Math.cos(t)*.72;y=Math.sin(t)*.78+.04;
+    if(y<-.4)y+=.2*Math.exp(-Math.pow(x/.3,2)); /* cleft at the top */
+    pts.push([x,y]);}
+  return pts;
+}
+var SHAPE_DEFS={
+  paw:{light:"#fff8fb",base:"#ffeef5",deep:"#ffc7dc",accent:"#ff9ec4",faceY:.24,spread:.28,
+    outlines:[ellipsePts(-.52,-.32,.2,.27,-.32),ellipsePts(-.18,-.5,.21,.29,-.1),
+              ellipsePts(.18,-.5,.21,.29,.1),ellipsePts(.52,-.32,.2,.27,.32),
+              ellipsePts(0,.24,.64,.55,0)],
+    beans:[[-.52,-.3,.11,.16,-.32],[-.18,-.48,.12,.17,-.1],[.18,-.48,.12,.17,.1],
+           [.52,-.3,.11,.16,.32],[0,.38,.34,.25,0]]},
+  pudding:{light:"#fff3b0",base:"#ffd93d",deep:"#f5a623",accent:"#c97b2d",faceY:.16,spread:.3,
+    outlines:[chaikin(chaikin([[-.62,-.42],[.62,-.42],[.5,.6],[-.5,.6]]))],
+    beans:[]},
+  peach:{light:"#ffe3ec",base:"#ffb3c8",deep:"#ff82a9",accent:"#ff8fb3",faceY:.14,spread:.3,
+    outlines:[peachPts()],beans:[]},
+  bear:{light:"#f2c894",base:"#dda06e",deep:"#bd7c46",accent:"#f3d3ae",faceY:-.02,spread:.3,
+    outlines:[ellipsePts(-.52,-.46,.3,.3,0),ellipsePts(.52,-.46,.3,.3,0),
+              ellipsePts(0,.08,.7,.68,0)],
+    beans:[[-.52,-.46,.16,.16,0],[.52,-.46,.16,.16,0]]}
+};
+/* matte silicone texture: fixed speckles/mottling that ride the deformation */
+var speckles=[],mottles=[],seedN=7;
+function srand(){seedN=(seedN*16807)%2147483647;return seedN/2147483647}
+for(var si=0;si<340;si++)speckles.push({x:srand()*2-1,y:srand()*2-1,r:.6+srand()*1.5,a:.04+srand()*.07,dark:srand()<.6});
+for(var mi=0;mi<26;mi++)mottles.push({x:srand()*1.7-.85,y:srand()*1.7-.85,r:.1+srand()*.2,a:.05+srand()*.06,dark:srand()<.5});
+var slimeBubbles=[];
+while(slimeBubbles.length<24){
+  var bx=srand()*1.3-.65,by=srand()*1.4-.66;
+  if(Math.pow(bx/.66,2)+Math.pow((by-.04)/.72,2)<.85)
+    slimeBubbles.push({x:bx,y:by,r:.018+srand()*.035,ph:srand()*6.28});
+}
+
+function totalDepth(){
+  var t=0;dents.forEach(function(d){t+=d.depth});return Math.min(t,1.6);
+}
+function stretchLen(){
+  var m=0;
+  stretches.forEach(function(s){m=Math.max(m,Math.hypot(s.cx-s.gx,s.cy-s.gy))});
+  return m;
+}
+/* 拉丝布丁 stretch field: the far side stays anchored, the pulled side
+   follows the finger, and the body necks thinner the longer it gets —
+   like pulling a soft-gel / cheese-pull squishy. Weight comes mostly
+   from position along the pull axis (so grabbing the middle and dragging
+   up still elongates instead of just moving the whole toy), plus a local
+   peak at the fingertip for the strand look. Two fingers pulling apart
+   sum into a proper two-hand stretch. */
+function applyStretch(x,y,px,py){
+  for(var i=0;i<stretches.length;i++){
+    var s=stretches[i],vx=s.cx-s.gx,vy=s.cy-s.gy,L=Math.hypot(vx,vy);
+    if(L<.012)continue;
+    var dx=vx/L,dy=vy/L,perpx=-dy,perpy=dx;
+    var cfg=s.cfg,relx=x, rely=y-cfg.centerY;
+    var half=Math.sqrt(Math.pow(cfg.halfX*dx,2)+Math.pow(cfg.halfY*dy,2));
+    var t=(relx*dx+rely*dy+half)/(2*half);
+    t=t<0?0:t>1?1:t;
+    var axis=t*t*(3-2*t);
+    var dg=Math.hypot(x-s.gx,y-s.gy);
+    var w=cfg.wAxis*Math.pow(axis,1.1)+cfg.wTip*Math.exp(-(dg*dg)/(.3*.3));
+    if(w>cfg.wCap)w=cfg.wCap;
+    var side=relx*perpx+rely*perpy;
+    var bell=.3+.7*Math.sin(Math.PI*t);
+    var shrink=cfg.thin*(L/(L+.4))*bell; /* 越拉越细 (bear barely thins) */
+    px+=vx*w-perpx*side*shrink;
+    py+=vy*w-perpy*side*shrink;
+  }
+  return [px,py];
+}
+function deform(x,y){
+  var f=feel(),td=Math.min(totalDepth(),1.4);
+  var breathe=1+f.breathe*Math.sin(sqTime*1.6);
+  var px=x*(1+f.bulgeX*td)*breathe,py=y*(1+f.bulgeY*td)*breathe;
+  if(jelly){ /* jelly wobble: wide-flat <-> narrow-tall, top swaying */
+    px*=1+jelly;py*=1-jelly*.75;px+=jelly*-y*.45;
+  }
+  if(squishShape==="peach"&&slump){ /* slime slumps: wider, flatter, sunk */
+    px*=1+.13*slump;py=py*(1-.1*slump)+.05*slump;
+  }
+  if(stretches.length){var sp=applyStretch(x,y,px,py);px=sp[0];py=sp[1];}
+  for(var i=0;i<dents.length;i++){
+    var d=dents[i],dx=x-d.x,dy=y-d.y,dist=Math.sqrt(dx*dx+dy*dy);
+    var w=Math.exp(-(dist*dist)/(d.radius*d.radius*1.5));
+    var pull=Math.min(.8,f.pull*d.depth*w); /* material stretches toward the dent */
+    px+=(d.x-x)*pull;py+=(d.y-y)*pull;
+    var ring=Math.exp(-Math.pow((dist-d.radius*1.5)/(d.radius*.62),2));
+    if(dist>.01){px+=dx/dist*f.ring*d.depth*ring;py+=dy/dist*f.ring*d.depth*ring;} /* bulge ring */
+    if(squishShape==="peach")py+=.07*d.depth*w; /* slime oozes downward around the finger */
+  }
+  if(slimePeak){ /* sticky peak lifts off the surface, then collapses back */
+    var pdx=x-slimePeak.x,pdy=y-slimePeak.y;
+    var pw=Math.exp(-(pdx*pdx+pdy*pdy)/.16);
+    py-=slimePeak.h*pw;px+=(slimePeak.x-x)*.35*slimePeak.h*pw;
+  }
+  return [px,py];
+}
+function compressionAt(x,y){
+  var c=0;
+  dents.forEach(function(d){
+    var dx=x-d.x,dy=y-d.y;
+    c+=d.depth*Math.exp(-(dx*dx+dy*dy)/(d.radius*d.radius*1.5));
+  });
+  return Math.min(c,1);
+}
+/* pudding sits a touch smaller so a full stretch stays on the canvas */
+function sqR(){return sqSize*(squishShape==="pudding"?.365:.4)}
+function toPx(p){return [sqSize/2+p[0]*sqR(),sqSize/2+p[1]*sqR()]}
+function polyPath(g,pts){
+  g.beginPath();
+  pts.forEach(function(p,i){
+    var q=toPx(deform(p[0],p[1]));
+    if(i===0)g.moveTo(q[0],q[1]);else g.lineTo(q[0],q[1]);
+  });
+  g.closePath();
+}
+/* a crack is a tapered slit in the shell; as it opens, the core shows through */
+function crackSlit(cr){
+  var pts=cr.pts,n=pts.length,left=[],right=[],i,p,q,o,dx,dy,l,taper,w;
+  for(i=0;i<n;i++){
+    p=pts[i];q=pts[Math.min(n-1,i+1)];o=pts[Math.max(0,i-1)];
+    dx=q[0]-o[0];dy=q[1]-o[1];l=Math.hypot(dx,dy)||1;
+    taper=Math.sin(Math.PI*(n===1?.5:i/(n-1)));
+    w=(cr.open||.006)*(.25+.75*taper);
+    left.push([p[0]-dy/l*w,p[1]+dx/l*w]);
+    right.push([p[0]+dy/l*w,p[1]-dx/l*w]);
+  }
+  return left.concat(right.reverse());
+}
+
+function resizeSquish(){
+  var board=$("squishBoard");
+  var w=board.clientWidth,h=board.clientHeight;
+  if(w>0&&h>0)sqSize=Math.max(squishMat==="crispy"?168:220,Math.min(384,w-6,h-(squishMat==="crispy"?192:122)));
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  sqCanvas.style.width=sqSize+"px";sqCanvas.style.height=sqSize+"px";
+  sqCanvas.width=Math.round(sqSize*dpr);sqCanvas.height=Math.round(sqSize*dpr);
+  sqCanvas._dpr=dpr;
+  shellCanvas.width=sqCanvas.width;shellCanvas.height=sqCanvas.height;
+}
+window.addEventListener("resize",function(){if(mode==="squish"){resizeSquish();drawSquish()}});
+
+function shapePath(){
+  var def=SHAPE_DEFS[squishShape],path=new Path2D();
+  def.outlines.forEach(function(pts){
+    pts.forEach(function(p,i){
+      var q=toPx(deform(p[0],p[1]));
+      if(i===0)path.moveTo(q[0],q[1]);else path.lineTo(q[0],q[1]);
+    });
+    path.closePath();
+  });
+  return path;
+}
+function drawEllipseAt(x,y,rx,ry,rot,fill){
+  var c=toPx(deform(x,y)),s=1-.3*compressionAt(x,y),R=sqR();
+  sqCtx.beginPath();
+  sqCtx.ellipse(c[0],c[1],Math.max(1,rx*R*s),Math.max(1,ry*R*s),rot||0,0,Math.PI*2);
+  sqCtx.fillStyle=fill;sqCtx.fill();
+}
+function drawSquish(){
+  var ctx=sqCtx,def=SHAPE_DEFS[squishShape],f=feel(),R=sqR(),c=sqSize/2,td=totalDepth();
+  var pal=shellOn()?shellPalette():def;
+  ctx.setTransform(sqCanvas._dpr||1,0,0,sqCanvas._dpr||1,0,0);
+  ctx.clearRect(0,0,sqSize,sqSize);
+  /* table shadow, spreads as the toy bulges */
+  var sh=ctx.createRadialGradient(c,c+R*.9,4,c,c+R*.9,R*(.66+.14*td));
+  sh.addColorStop(0,"rgba(150,60,110,"+(.3+.1*td)+")");sh.addColorStop(1,"rgba(150,60,110,0)");
+  ctx.save();ctx.translate(c,c+R*.9);ctx.scale(1,.16);ctx.translate(-c,-(c+R*.9));
+  ctx.beginPath();ctx.arc(c,c+R*.9,R*(.66+.14*td),0,Math.PI*2);ctx.fillStyle=sh;ctx.fill();ctx.restore();
+
+  var path=shapePath();
+  var g=ctx.createRadialGradient(c-R*.38,c-R*.48,R*.08,c,c+R*.1,R*1.3);
+  g.addColorStop(0,pal.light);g.addColorStop(.55,pal.base);g.addColorStop(1,pal.deep);
+  ctx.save();ctx.shadowColor="rgba(150,60,110,.28)";ctx.shadowBlur=18;ctx.shadowOffsetY=8;
+  ctx.fillStyle=g;ctx.fill(path);ctx.restore();
+  if(squishShape==="bear"&&!shellOn()){ /* dense hard foam: firm rim, barely any give */
+    ctx.strokeStyle="rgba(140,85,45,.35)";ctx.lineWidth=2.5;ctx.stroke(path);
+  }
+
+  ctx.save();ctx.clip(path);
+  /* mottling + pores */
+  mottles.forEach(function(m){
+    var p=toPx(deform(m.x,m.y));
+    ctx.beginPath();ctx.arc(p[0],p[1],m.r*R,0,Math.PI*2);
+    ctx.fillStyle=m.dark?"rgba(214,120,160,"+(m.a*.55)+")":"rgba(255,255,255,"+(m.a+.02)+")";ctx.fill();
+  });
+  speckles.forEach(function(s){
+    var p=toPx(deform(s.x,s.y));
+    ctx.beginPath();ctx.arc(p[0],p[1],s.r,0,Math.PI*2);
+    ctx.fillStyle=s.dark?"rgba(110,45,75,"+s.a+")":"rgba(255,255,255,"+(s.a+.04)+")";ctx.fill();
+  });
+  /* shape decor */
+  if(squishShape==="paw"||squishShape==="bear"){
+    def.beans.forEach(function(b){drawEllipseAt(b[0],b[1],b[2],b[3],b[4],pal.accent)});
+  }
+  if(squishShape==="bear")drawEllipseAt(0,.34,.32,.24,0,"#f7e3c3");
+  if(squishShape==="pudding"){
+    var caramel=chaikin([[-.62,-.44],[.62,-.44],[.6,-.14],[.34,-.24],[.08,-.1],[-.16,-.26],[-.4,-.12],[-.6,-.2]]);
+    ctx.beginPath();
+    caramel.forEach(function(p,i){var q=toPx(deform(p[0],p[1]));if(i===0)ctx.moveTo(q[0],q[1]);else ctx.lineTo(q[0],q[1])});
+    ctx.closePath();ctx.fillStyle="#c97b2d";ctx.fill();
+    drawEllipseAt(0,-.52,.13,.13,0,"#ff2e5c");
+    drawEllipseAt(-.045,-.565,.04,.04,0,"rgba(255,255,255,.9)");
+  }
+  if(squishShape==="peach"){
+    ctx.beginPath();
+    for(var i=0;i<=20;i++){var t=i/20,q=toPx(deform(Math.sin(t*2.4)*.05,-.55+t*1.3));
+      if(i===0)ctx.moveTo(q[0],q[1]);else ctx.lineTo(q[0],q[1]);}
+    ctx.strokeStyle="rgba(220,90,130,.4)";ctx.lineWidth=4;ctx.lineCap="round";ctx.stroke();
+    drawEllipseAt(.2,-.72,.2,.09,-.5,"#5fbf77");
+    /* slime body: trapped bubbles bobbing inside, wet glossy streak */
+    slimeBubbles.forEach(function(b){
+      var bp=toPx(deform(b.x,b.y+Math.sin(sqTime*1.3+b.ph)*.006));
+      ctx.beginPath();ctx.arc(bp[0],bp[1],b.r*R,0,Math.PI*2);
+      ctx.fillStyle="rgba(255,255,255,.26)";ctx.fill();
+      ctx.beginPath();ctx.arc(bp[0]-b.r*R*.35,bp[1]-b.r*R*.35,Math.max(1,b.r*R*.32),0,Math.PI*2);
+      ctx.fillStyle="rgba(255,255,255,.65)";ctx.fill();
+    });
+    var wp=toPx(deform(-.3,-.44));
+    ctx.beginPath();ctx.ellipse(wp[0],wp[1],.24*R,.08*R,-.55,0,Math.PI*2);
+    ctx.fillStyle="rgba(255,255,255,.32)";ctx.fill();
+    ctx.beginPath();ctx.ellipse(wp[0]-.05*R,wp[1]-.03*R,.11*R,.035*R,-.55,0,Math.PI*2);
+    ctx.fillStyle="rgba(255,255,255,.55)";ctx.fill();
+  }
+  /* face rides the material; drawn on the core AND on the shell, so where
+     the shell breaks away the core's own face is what shows through */
+  function drawFace(g,ink){
+    var hard=td>f.hardAt||stretchLen()>((stretchCfg(squishShape)||{}).hardAt||.5),blink=(sqTime%3.7)<.12;
+    [-1,1].forEach(function(side){
+      var ex=side*def.spread,ey=def.faceY,p=toPx(deform(ex,ey)),s=1-.3*compressionAt(ex,ey);
+      var cheek=toPx(deform(side*(def.spread+.19),def.faceY+.13));
+      g.beginPath();g.ellipse(cheek[0],cheek[1],R*.11*s,R*.07*s,0,0,Math.PI*2);
+      g.fillStyle="rgba(255,90,140,.4)";g.fill();
+      if(hard){
+        g.beginPath();
+        g.moveTo(p[0]-side*R*.055*s,p[1]-R*.045*s);
+        g.lineTo(p[0]+side*R*.04*s,p[1]);
+        g.lineTo(p[0]-side*R*.055*s,p[1]+R*.045*s);
+        g.strokeStyle=ink;g.lineWidth=4.5*s+1;g.lineCap="round";g.lineJoin="round";g.stroke();
+      }else if(blink){
+        g.beginPath();g.moveTo(p[0]-R*.05*s,p[1]);g.lineTo(p[0]+R*.05*s,p[1]);
+        g.strokeStyle=ink;g.lineWidth=4*s+1;g.lineCap="round";g.stroke();
+      }else{
+        g.beginPath();g.arc(p[0],p[1],R*.052*s,0,Math.PI*2);g.fillStyle=ink;g.fill();
+        g.beginPath();g.arc(p[0]+R*.018*s,p[1]-R*.018*s,R*.013*s,0,Math.PI*2);
+        g.fillStyle="#fff";g.fill();
+      }
+    });
+    var mp=toPx(deform(0,def.faceY+.14)),ms=1-.3*compressionAt(0,def.faceY+.14);
+    if(hard){
+      g.beginPath();g.ellipse(mp[0],mp[1],R*.055*ms,R*.075*ms,0,0,Math.PI*2);
+      g.fillStyle="#8a3b5c";g.fill();
+    }else{
+      g.beginPath();g.arc(mp[0],mp[1]-R*.03*ms,R*.075*ms,Math.PI*.15,Math.PI*.85);
+      g.strokeStyle=ink;g.lineWidth=4*ms+1;g.lineCap="round";g.stroke();
+    }
+    if(squishShape==="bear"){
+      var np=toPx(deform(0,.24));
+      g.beginPath();g.ellipse(np[0],np[1],R*.085,R*.06,0,0,Math.PI*2);
+      g.fillStyle=ink;g.fill();
+    }
+  }
+  /* Crispy shell: one opaque deep-colored glaze over the core, however
+     many layers were wrapped — it is a single thick shell, not a stack
+     that peels layer by layer. Where a patch has been pinched off it is
+     punched clean out, so the original-colored core (face included)
+     shows straight through, at any thickness and on every shape.
+     Absolutely no patch outlines left behind: no stroke around a hole,
+     no shadow cast into a hole, no feathered rim — overlapping punches
+     union into one clean bare area, so a peeled spot is just clean
+     core and the only boundary is shell color meeting core color.
+     Thickness reads from the deeper shell color, the harder feel and
+     the louder crunch, never from an edge drawn on the core. */
+  if(shellOn()){
+    drawFace(ctx,"#3a2340"); /* face lives on the core, revealed wherever the thick shell breaks */
+    if(shellCanvas.width!==sqCanvas.width||shellCanvas.height!==sqCanvas.height){
+      shellCanvas.width=sqCanvas.width;shellCanvas.height=sqCanvas.height;
+    }
+    var sctx=shellCanvas.getContext("2d");
+    sctx.setTransform(sqCanvas._dpr||1,0,0,sqCanvas._dpr||1,0,0);
+    sctx.clearRect(0,0,sqSize,sqSize);
+    sctx.save();sctx.clip(path);
+    var cg=sctx.createRadialGradient(c-R*.38,c-R*.48,R*.08,c,c+R*.1,R*1.3);
+    cg.addColorStop(0,pal.shellLight);
+    cg.addColorStop(.45,pal.shellMid);
+    cg.addColorStop(1,pal.shellDark);
+    sctx.fillStyle=cg;sctx.fill(path);
+    /* faint cocoa-dust speckles on the shell, soft gloss on top */
+    speckles.forEach(function(sp){
+      var q=toPx(deform(sp.x,sp.y));
+      sctx.beginPath();sctx.arc(q[0],q[1],sp.r,0,Math.PI*2);
+      sctx.fillStyle=sp.dark?"rgba(0,0,0,.18)":"rgba(255,235,220,.10)";sctx.fill();
+    });
+    [[-.4,-.5,.36,.16,-.6],[.4,.46,.24,.1,-.6]].forEach(function(h){
+      var hp=toPx(deform(h[0],h[1]));
+      sctx.beginPath();sctx.ellipse(hp[0],hp[1],h[2]*R,h[3]*R,h[4],0,Math.PI*2);
+      sctx.fillStyle="rgba(255,255,255,.13)";sctx.fill();
+    });
+    /* punch the pinched-off patches out in one fully opaque pass:
+       no scaled-up feather copy (that left a translucent rim tracing
+       every patch), so overlapping holes merge with no internal
+       contour and the exposed core stays completely clean */
+    sctx.globalCompositeOperation="destination-out";
+    sctx.globalAlpha=1;
+    sctx.fillStyle="#000";
+    shellHoles.forEach(function(hole){
+      sctx.beginPath();
+      hole.pts.forEach(function(pt,i){
+        var q=toPx(deform(pt[0],pt[1]));
+        if(i===0)sctx.moveTo(q[0],q[1]);else sctx.lineTo(q[0],q[1]);
+      });
+      sctx.closePath();sctx.fill();
+    });
+    sctx.globalCompositeOperation="source-over";
+    sctx.restore();
+    /* plain composite at every layer count: no offset shadow under the
+       shell (its silhouette traced every hole edge onto the core) and
+       no stroke around any hole, however thick the shell is */
+    ctx.drawImage(shellCanvas,0,0,sqSize,sqSize);
+  }
+  /* dents: crater shading, bulge highlight, rim light, wrinkles,
+     fingerprint. Identical in both materials — crispy only swaps the ink
+     tones so the same dent reads just as clearly on the dark shell (and
+     on the exposed core) as it does on bare foam. Drawn over the shell
+     layer, so pressing always dents first; peeling rides on top of it. */
+  dents.slice().sort(function(a,b){return a.depth-b.depth}).forEach(function(d){
+    if(d.depth<.02)return;
+    var p=toPx([d.x,d.y]),rPx=d.radius*R*(1+.3*d.depth),a=Math.min(d.depth,1.1);
+    var crispy=shellOn();
+    /* material pushed up around the finger catches the light */
+    var bulge=ctx.createRadialGradient(p[0],p[1],rPx*.6,p[0],p[1],rPx*1.55);
+    bulge.addColorStop(0,"rgba(255,255,255,0)");
+    bulge.addColorStop(.62,"rgba(255,255,255,"+((crispy?.2:.15)*a)+")");
+    bulge.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.beginPath();ctx.arc(p[0],p[1],rPx*1.55,0,Math.PI*2);ctx.fillStyle=bulge;ctx.fill();
+    var crater=ctx.createRadialGradient(p[0],p[1]-rPx*.18,rPx*.05,p[0],p[1],rPx*1.12);
+    if(crispy){
+      crater.addColorStop(0,"rgba(26,6,16,"+(.58*a)+")");
+      crater.addColorStop(.55,"rgba(26,6,16,"+(.34*a)+")");
+    }else{
+      crater.addColorStop(0,"rgba(66,24,44,"+(.4*a)+")");
+      crater.addColorStop(.55,"rgba(66,24,44,"+(.18*a)+")");
+    }
+    crater.addColorStop(1,"rgba(66,24,44,0)");
+    ctx.beginPath();ctx.arc(p[0],p[1],rPx*1.12,0,Math.PI*2);ctx.fillStyle=crater;ctx.fill();
+    ctx.lineCap="round";
+    /* lit lower rim */
+    ctx.beginPath();ctx.ellipse(p[0],p[1],rPx*.94,rPx*.8,0,Math.PI*.18,Math.PI*.82);
+    ctx.strokeStyle="rgba(255,255,255,"+(.22*a)+")";ctx.lineWidth=7*a+2;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(p[0],p[1],rPx*.94,rPx*.8,0,Math.PI*.18,Math.PI*.82);
+    ctx.strokeStyle="rgba(255,255,255,"+((crispy?.8:.5)*a)+")";ctx.lineWidth=2.5*a+1;ctx.stroke();
+    /* shadowed upper inner wall */
+    ctx.beginPath();ctx.ellipse(p[0],p[1],rPx*.9,rPx*.76,0,Math.PI*1.15,Math.PI*1.85);
+    ctx.strokeStyle=crispy?"rgba(20,4,12,"+(.52*a)+")":"rgba(66,24,44,"+(.34*a)+")";
+    ctx.lineWidth=4*a+1.5;ctx.stroke();
+    /* fingerprint whorl pressed into the surface */
+    for(var fi=0;fi<4;fi++){
+      ctx.beginPath();
+      ctx.ellipse(p[0],p[1]+rPx*.12,rPx*(.16+.13*fi),rPx*(.13+.11*fi),0,Math.PI*1.08,Math.PI*1.92);
+      ctx.strokeStyle=crispy?"rgba(255,238,244,"+(.2*a*f.print)+")":"rgba(80,35,55,"+(.15*a*f.print)+")";
+      ctx.lineWidth=1.3;ctx.stroke();
+    }
+    /* wrinkle rings where the material bunches up around the dent;
+       they fade with the dent as it slowly rises back */
+    for(var k=1;k<=3;k++){
+      var rr=rPx*(1.1+.2*k),start=d.seed+k*1.7;
+      ctx.beginPath();ctx.ellipse(p[0],p[1],rr,rr*.86,0,start,start+2.1);
+      ctx.strokeStyle=crispy
+        ?"rgba(255,238,244,"+(.13*a*(1-k/4.5)*f.wrinkle)+")"
+        :"rgba(90,40,65,"+(.13*a*(1-k/4.5)*f.wrinkle)+")";
+      ctx.lineWidth=1.6;ctx.stroke();
+    }
+  });
+  if(squishShape==="peach"&&!shellOn()){
+    /* glossy sticky smear where the finger dragged the slime */
+    dents.forEach(function(d){
+      if(d.id!==null||d.depth<.05)return;
+      var sp2=toPx([d.x,d.y]),sa=Math.min(d.depth,1);
+      ctx.beginPath();ctx.ellipse(sp2[0],sp2[1],d.radius*R*1.2,d.radius*R*.82,0,0,Math.PI*2);
+      ctx.fillStyle="rgba(255,110,160,"+(.15*sa)+")";ctx.fill();
+      ctx.beginPath();ctx.ellipse(sp2[0]-d.radius*R*.3,sp2[1]-d.radius*R*.32,d.radius*R*.42,d.radius*R*.18,-.5,0,Math.PI*2);
+      ctx.fillStyle="rgba(255,255,255,"+(.2*sa)+")";ctx.fill();
+    });
+  }
+  if(!shellOn())drawFace(ctx,"#3a2340"); /* 慢回弹，或脆壳全剥完露芯 */
+  /* matte top light */
+  var gloss=ctx.createRadialGradient(c-R*.4,c-R*.55,4,c-R*.4,c-R*.55,R*.85);
+  gloss.addColorStop(0,"rgba(255,255,255,"+(shellOn()?.26:f.gloss)+")");
+  gloss.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle=gloss;ctx.fillRect(0,0,sqSize,sqSize);
+  ctx.restore();
+  /* pinched-off shell shards: they tumble off and stay scattered around
+     the toy, dark chunks with no outline */
+  flakes.forEach(function(f){
+    ctx.save();
+    ctx.translate(f.bx+f.ox,f.by+f.oy);ctx.rotate(f.rot);
+    ctx.beginPath();
+    f.pts.forEach(function(pt,i){
+      if(i===0)ctx.moveTo(pt[0]*R,pt[1]*R);else ctx.lineTo(pt[0]*R,pt[1]*R);
+    });
+    ctx.closePath();
+    ctx.fillStyle=f.shade;ctx.fill();
+    ctx.restore();
+  });
+}
+
+/* sounds follow the hand. 猫爪/拉丝布丁：沙沙声跟手走，脆皮时沙沙
+   作底、脆响在上。小熊/水蜜桃没有沙沙：慢回弹时只有各自芯声，
+   脆皮时只有脆响 + 芯声。 */
+function foamTick(v){
+  v=v==null?.5:v;
+  if(shellOn()){
+    if(sandAllowed()){ /* 猫爪/布丁才有沙沙底噪 */
+      sandKick(.08+.14*v,.35+v*.4);
+      sandGrains(3,.06,.035+.04*v,2600,6200);
+    }
+    /* 脆壳小裂 tick；小熊/桃子没底噪，脆响出现得更密一点免得拖动发空。
+       壳越厚 tick 越响越脆（音量随层数涨、频率更亮）、出现得更密 */
+    var tickH=shellHard();
+    var tickF=3000+tickH*70;
+    if(Math.random()<Math.min(.92,(sandAllowed()?.5:.8)+tickH*.045))
+      noiseBurst(.034,Math.min(.62,(.17+.15*v)*(1+tickH*.17)),rnd(tickF,tickF+1700));
+    /* core character murmurs under the cracks, never over them */
+    if(squishShape==="peach"&&Math.random()<.55&&voiceTickReady(150))sndSlimeDrag(v,.42);
+    else if(squishShape==="bear"&&Math.random()<.55&&voiceTickReady(110))sndBearTick(v,.55);
+    return;
+  }
+  if(squishShape==="bear"){ /* hard foam: short dry knocks only, no sand */
+    if(voiceTickReady(75))sndBearTick(v,1);
+    return;
+  }
+  if(squishShape==="peach"){ /* slime smears: wet sticky 咕叽 + bubbles only, no sand */
+    if(voiceTickReady(125))sndSlimeDrag(v,1);
+    return;
+  }
+  sandKick(.1+.2*v,v*.35);
+  if(Math.random()<.45)sandGrains(2,.05,.028+.03*v,2200,5200);
+}
+/* crispy shell giving way: the sharp 咔嚓 snap — a bright noise crack
+   with a pitched snap body, a smaller secondary crack, and crumbs
+   scattering as sand grains over the rustle bed. The thicker the shell
+   the bigger and crisper it gets: louder bright snap on top of a deep
+   body thud, plus extra fracture cracks chasing it. Single layer is
+   exactly the original volume. */
+function sndCrack(){
+  var h=shellHard(),loud=shellLoud();
+  if(h>0)lowTone(128-5*Math.min(6,h),52,.15,Math.min(.22,.05+.02*shellLayers),0,"sine"); /* 厚壳的闷响打底 */
+  noiseBurst(.055,Math.min(.95,.6*loud),rnd(2900+h*90,4100+h*110)); /* 主脆响：越厚越响越亮 */
+  tone(rnd(1500+h*60,2100+h*70),320,.05,"triangle",Math.min(.42,.24*loud));
+  setTimeout(function(){noiseBurst(.04,Math.min(.72,.4*loud),rnd(2500+h*80,3700+h*90))},28);
+  for(var i=0;i<Math.min(3,Math.ceil(h/3));i++){ /* 厚壳碎裂的追赶声 */
+    (function(delay,vol){
+      setTimeout(function(){noiseBurst(.038,vol,rnd(2700,4500))},delay);
+    })(58+i*34,Math.min(.55,.3*loud)*(1-i*.22));
+  }
+  sandGrains(7+h*2,.14,.07*(1+h*.07),2600,6800+h*120);
+  sandKick(.16+h*.02,.8);
+}
+/* a patch of shell peeling off: several cracks in a row over a swell
+   of sand — crumbs grinding and falling as the patch comes away.
+   Thicker shell = bigger, crisper crunch: every crack louder and
+   brighter, extra cracks in the row, more crumbs, deeper body under
+   it all. Single layer keeps the original crunch. */
+function sndCrunch(){
+  var h=shellHard(),loud=shellLoud();
+  if(h>0)lowTone(126-5*Math.min(6,h),50,.19,Math.min(.26,.07+.021*shellLayers),0,"sine"); /* 厚壳剥落的闷响打底 */
+  sandGrains(14+h*3,.3,.08*(1+h*.07),2400,6600+h*130);
+  sandPuff(.22,.07*(1+h*.06),4200+h*90,2200);
+  sandKick(.2+h*.02,.9);
+  var delays=h>=5?[0,32,68,108,152,200]:h>=2?[0,34,72,114,158]:[0,35,75,120];
+  delays.forEach(function(delay,i){
+    if(i>2&&h<2&&Math.random()<.4)return;
+    setTimeout(function(){
+      noiseBurst(.05,Math.min(.92,.52*loud)*(i===0?1:.88),rnd(2300+h*90,4300+h*110));
+      if(i===0)tone(rnd(1100+h*50,1400+h*60),240,.07,"triangle",Math.min(.44,.26*loud));
+    },delay);
+  });
+}
+/* Pinching the crispy shell off, chip by chip: each chip is a small
+   jagged piece of shell that breaks away under the finger, exposing the
+   bright core underneath. Chips overlap as you keep pinching, so the
+   exposed core grows slowly until only shell scraps cling to the edges.
+   The broken pieces tumble off and stay scattered around the toy. */
+function jaggedPatch(cx,cy,rad){
+  var n=11+Math.floor(Math.random()*4),pts=[],a0=Math.random()*Math.PI*2,i,a,rr;
+  for(i=0;i<n;i++){
+    a=a0+i/n*Math.PI*2+rnd(-.09,.09);
+    rr=rad*rnd(.68,1.12);
+    pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr]);
+  }
+  return {pts:pts,cx:cx,cy:cy,rad:rad};
+}
+function flakeShade(shellRgb,tone){
+  return tone>=0?mixRgb(shellRgb,[255,255,255],tone)
+                :mixRgb(shellRgb,[0,0,0],-tone);
+}
+function spawnDebris(cx,cy){
+  var pal=shellPalette(),base=toPx(deform(cx,cy)),R=sqR(),c=sqSize/2;
+  var n=3+Math.floor(Math.random()*4),i;
+  for(i=0;i<n;i++){
+    var rad=rnd(.04,.09)*(.65+.35*shellPatchScale()),m=5+Math.floor(Math.random()*3),pts=[],a0=Math.random()*Math.PI*2,j,a;
+    for(j=0;j<m;j++){a=a0+j/m*Math.PI*2;var rr=rad*rnd(.6,1.15);
+      pts.push([Math.cos(a)*rr,Math.sin(a)*rr]);}
+    var tone=Math.random()<.3?.18:-Math.random()*.3;
+    flakes.push({pts:pts,bx:base[0],by:base[1],ox:0,oy:0,
+      vx:rnd(-120,120),vy:rnd(-150,-30),
+      rot:rnd(0,6.28),vr:rnd(-7,7),settled:false,
+      restY:c+R*rnd(.78,1.02),tone:tone,
+      shade:rgbCss(flakeShade(pal.shellRgb,tone))});
+  }
+  while(flakes.length>120)flakes.shift();
+}
+/* Is a point on the toy at all? (union of the shape's outlines, undeformed
+   coords — the same coords shell holes are stored in) */
+function insideShape(x,y){
+  var outlines=SHAPE_DEFS[squishShape].outlines;
+  for(var o=0;o<outlines.length;o++){
+    var pts=outlines[o],inside=false,i,j;
+    for(i=0,j=pts.length-1;i<pts.length;j=i++){
+      var xi=pts[i][0],yi=pts[i][1],xj=pts[j][0],yj=pts[j][1];
+      if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inside=!inside;
+    }
+    if(inside)return true;
+  }
+  return false;
+}
+/* Is this spot already bare core? scale<1 is conservative: only counts as
+   bare well inside a punched patch, so shell scraps between patches still
+   read as shell and can be pinched off. */
+function isBare(x,y,scale){
+  for(var i=0;i<shellHoles.length;i++){
+    var h=shellHoles[i];
+    if(Math.hypot(x-h.cx,y-h.cy)<h.rad*scale)return true;
+  }
+  return false;
+}
+/* Real peeled fraction, sampled on a grid over the shape — so the
+   "全捏下来啦" moment lands when the shell is actually (nearly) gone,
+   whatever shape/patch size, instead of an estimate that can run out
+   of steam with a ring of shell still on. */
+var peelSamples={};
+function measurePeelCoverage(){
+  var pts=peelSamples[squishShape];
+  if(!pts){
+    pts=[];
+    for(var gx=-.95;gx<=.95;gx+=.07)
+      for(var gy=-.95;gy<=.95;gy+=.07)
+        if(insideShape(gx,gy))pts.push([gx,gy]);
+    peelSamples[squishShape]=pts;
+  }
+  if(!pts.length)return 0;
+  var bare=0;
+  pts.forEach(function(p){if(isBare(p[0],p[1],.88))bare++});
+  return bare/pts.length;
+}
+/* How much shell surrounds a spot: fraction of sampled points around it
+   that are on the toy and not yet bare. Edge spots score on their
+   on-toy points only, so ears/rim/toes compete fairly with the middle. */
+function shellRichness(cx,cy,rad){
+  var shellPts=0,total=0,pi,pa,px,py;
+  for(pi=0;pi<12;pi++){
+    pa=pi/12*Math.PI*2;
+    px=cx+Math.cos(pa)*rad*.7;py=cy+Math.sin(pa)*rad*.7;
+    if(insideShape(px,py)){total++;if(!isBare(px,py,.7))shellPts++}
+  }
+  return total?shellPts/total:0;
+}
+function peelAt(x,y,rad,force){
+  if(!shellOn()||Math.hypot(x,y)>1.12||shellHoles.length>=720)return false;
+  rad*=shellPatchScale(); /* 壳越厚每下掉的块只稍小一点：一次剥到露芯，节奏略慢而已 */
+  /* Chunks don't stack in the same instant, however the hand moves:
+     holding, dragging and stretching can all ask for a peel at once,
+     and stacked together they strip the whole shell in one rub.
+     Non-press peels wait at least 220ms after the last chunk fell;
+     a fresh press (force) always drops its chunk. */
+  var peelNow=performance.now();
+  if(!force&&peelNow-lastPeelAt<220)return false;
+  /* Every bite should count. If the finger lands on bare core, or the
+     chunk would mostly overlap core already showing, shift the bite to
+     the nearby spot richest in remaining shell (ring, edges, ears and
+     toes included) — only when it is clearly richer, so a press on
+     shell still breaks shell right under the finger. No shell left
+     anywhere near means this part is done: no patch, no crunch. */
+  var onShell=insideShape(x,y)&&!isBare(x,y,.55);
+  var baseScore=onShell?shellRichness(x,y,rad):-1;
+  var found=null,bestScore=baseScore,
+      rings=[.1,.18,.28,.4,.55,.72,.9],a0=Math.random()*Math.PI*2,ri,ai;
+  for(ri=0;ri<rings.length;ri++){
+    var dist=rings[ri];
+    var steps=dist>.4?16:12; /* finer sweep far out, so small scraps are found */
+    for(ai=0;ai<steps;ai++){
+      var a=a0+ai/steps*Math.PI*2;
+      var cx=x+Math.cos(a)*dist,cy=y+Math.sin(a)*dist;
+      if(!insideShape(cx,cy)||isBare(cx,cy,.55))continue;
+      var score=shellRichness(cx,cy,rad)-dist*.22;
+      if(score>bestScore+.12){bestScore=score;found=[cx,cy]}
+    }
+  }
+  if(found){x=found[0];y=found[1]}
+  else if(!onShell)return false;
+  shellHoles.push(jaggedPatch(x,y,rad));
+  lastPeelAt=peelNow;
+  /* A press shatters the shell: two smaller pieces break off beside the
+     main chunk, on opposite sides, where shell still remains. That is
+     what makes one pinch feel like a real pinch of crispy shell — and
+     brings the whole toy to bare core in about 6-7 pinches. Hold/drag
+     chunks only occasionally shed one small extra piece. */
+  if(force){
+    var sa0=Math.random()*Math.PI*2,si;
+    for(si=0;si<2;si++){
+      var sa=sa0+si*Math.PI+rnd(-.5,.5),sd=rad*rnd(.95,1.35);
+      var sx=x+Math.cos(sa)*sd,sy=y+Math.sin(sa)*sd;
+      if(insideShape(sx,sy)&&!isBare(sx,sy,.45))
+        shellHoles.push(jaggedPatch(sx,sy,rad*rnd(.55,.7)));
+    }
+  }else if(Math.random()<.35){
+    var a2=Math.random()*Math.PI*2,d2=rad*rnd(1.1,1.4);
+    var sx2=x+Math.cos(a2)*d2,sy2=y+Math.sin(a2)*d2;
+    if(insideShape(sx2,sy2)&&!isBare(sx2,sy2,.45))
+      shellHoles.push(jaggedPatch(sx2,sy2,rad*rnd(.4,.55)));
+  }
+  spawnDebris(x,y);
+  peelCoverage=measurePeelCoverage();
+  var now=performance.now();
+  if(now-lastCrunch>70){lastCrunch=now;sndCrunch();buzz(9)}
+  if(peelCoverage>.88){finishShell(x,y);return true} /* 整块厚壳剥完，直接露芯 */
+  var stage=peelCoverage>.55?2:peelCoverage>.22?1:0;
+  if(stage>peelStage){
+    peelStage=stage;
+    var c=stageXY(sqCanvas);
+    floater(c.x,c.y-sqR()*.95,stage===1?"✨ 芯露出来啦！":"🍫 脆皮掉了一大半！","#7c3aed",21);
+  }
+  return true;
+}
+/* 整块壳剥完：剩下的碎壳哗啦掉光，直接露芯——不管裹了几层都是一
+   次剥完，没有下一层。厚度保留着，点「＋再裹上脆壳」按同样层数
+   重新裹一整块；厚壳剥完得分也多一点。 */
+function finishShell(x,y){
+  var c=stageXY(sqCanvas);
+  spawnDebris(x,y);spawnDebris(rnd(-.3,.3),rnd(-.2,.35));
+  sndCrunch();setTimeout(sndCrunch,150);setTimeout(sndCrunch,320);
+  shellPeeled=true;shellHoles=[];peelCoverage=0;peelStage=0;lastPeelAt=performance.now();
+  burst(c.x,c.y,26,true);buzz([18,40,24]);
+  floater(c.x,c.y-sqR()*.95,
+    shellLayers>1?"🎉 "+shellLayers+"层厚壳全捏下来啦！":"🎉 脆壳全捏下来啦！","#7c3aed",21);
+  addScore(10+(shellLayers-1)*2,c.x,c.y-sqR()*.5,true);
+  updateShellUI();
+}
+function squishLoop(t){
+  if(mode!=="squish"){sqRunning=false;return}
+  var dt=Math.min(.033,(t-sqLastT)/1000||.016);sqLastT=t;sqTime+=dt;
+  flakes.forEach(function(f){
+    if(f.settled)return;
+    f.vy+=900*dt;f.ox+=f.vx*dt;f.oy+=f.vy*dt;f.rot+=f.vr*dt;
+    if(f.by+f.oy>=f.restY&&f.vy>0){f.oy=f.restY-f.by;f.settled=true}
+  });
+  var f=feel();
+  if(f.jellyK){ /* bear: stiff little bounce; peach: slow jelly wobble */
+    jellyV+=(-f.jellyK*jelly-f.jellyDamp*jellyV)*dt;jelly+=jellyV*dt;
+    if(Math.abs(jelly)<.0005&&Math.abs(jellyV)<.005){jelly=0;jellyV=0}
+  }
+  if(squishShape==="peach"){
+    var heldDepth=0;
+    dents.forEach(function(d){if(d.held)heldDepth=Math.max(heldDepth,d.depth)});
+    if(heldDepth>0)slump+=(Math.min(1,heldDepth/f.cap)-slump)*(1-Math.exp(-dt*1.6));
+    else slump+=(.15-slump)*(1-Math.exp(-dt/5.5)); /* 摊开后慢慢收,留一点塌 */
+  }else slump=0;
+  if(slimePeak){
+    slimePeak.v+=(-55*slimePeak.h-3.2*slimePeak.v)*dt;
+    slimePeak.h+=slimePeak.v*dt;
+    if(Math.abs(slimePeak.h)<.004&&Math.abs(slimePeak.v)<.02)slimePeak=null;
+  }
+  stretches.forEach(function(s){
+    if(s.held){
+      var k=1-Math.exp(-dt*s.cfg.followK); /* material trails the finger a hair */
+      s.cx+=(s.tx-s.cx)*k;s.cy+=(s.ty-s.cy)*k;
+    }else{
+      /* released: pudding retracts slowly with a jelly wobble;
+         hard bear snaps back fast with barely an overshoot */
+      var ax=-s.cfg.springK*(s.cx-s.gx)-s.cfg.springDamp*s.vx,
+          ay=-s.cfg.springK*(s.cy-s.gy)-s.cfg.springDamp*s.vy;
+      s.vx+=ax*dt;s.vy+=ay*dt;s.cx+=s.vx*dt;s.cy+=s.vy*dt;
+    }
+  });
+  stretches=stretches.filter(function(s){
+    return s.held||Math.hypot(s.cx-s.gx,s.cy-s.gy)>.004||Math.hypot(s.vx,s.vy)>.02;
+  });
+  dents.forEach(function(d){
+    var k=1-Math.exp(-dt*f.follow); /* slime trails the finger, hard bear tracks it */
+    d.x+=(d.tx-d.x)*k;d.y+=(d.ty-d.y)*k;
+    if(d.held){
+      d.hold+=dt;
+      var prev=d.depth;
+      /* while stretching, the grip dent eases off — pulled, not pressed */
+      var cap=(d.stretch&&d.stretch.engaged&&Math.hypot(d.stretch.cx-d.stretch.gx,d.stretch.cy-d.stretch.gy)>d.stretch.cfg.dentEaseAt)?.3*(f.dentScale||1):f.cap;
+      d.depth+=(cap-d.depth)*(1-Math.exp(-dt*f.sink)); /* sinks deeper the longer you hold */
+      var delta=d.depth-prev;
+      d.tickAcc+=delta;
+      if(d.tickAcc>.05){d.tickAcc=0;foamTick(d.depth)}
+      /* while stretching the grip dent is capped shallow (.3), so the peel
+         gate drops with it — otherwise a dragged/stretched toy (bear,
+         pudding) could never peel again no matter how long you hold */
+      var peelGate=(d.stretch&&d.stretch.engaged)?.26*(f.dentScale||1):Infinity;
+      /* No second chunk when the dent sinks deep: the press already
+         shattered its chunk on touch-down, holding bites on from there. */
+      if(squishMat==="crispy"&&d.depth>Math.min(f.peelHold,peelGate)){
+        /* holding the pinch keeps biting medium chunks off around the
+           finger, roughly one every two-thirds of a second */
+        d.peelAcc=(d.peelAcc||0)+dt;
+        while(d.peelAcc>f.peelEvery*shellCadence()){ /* 壳越厚，按住掉块只稍慢一点 */
+          d.peelAcc-=f.peelEvery*shellCadence();
+          var a=Math.random()*Math.PI*2,off=rnd(.06,.2);
+          peelAt(d.x+Math.cos(a)*off,d.y+Math.sin(a)*off,rnd(.26,.31)*f.peelPatch);
+        }
+      }
+    }else{
+      d.relAge+=dt;
+      if(d.relAge>f.relDelay)d.depth*=Math.exp(-dt/d.tau); /* rebound speed is the feel */
+    }
+    d.radius=f.rBase+f.rGrow*d.depth;
+    if(d.depth>d.maxDepth)d.maxDepth=d.depth;
+  });
+  dents=dents.filter(function(d){return d.held||d.depth>.012});
+  sandUpdate(dt); /* rustle loudness/brightness track the hand, decay when still */
+  drawSquish();
+  requestAnimationFrame(squishLoop);
+}
+function startSquish(){
+  resizeSquish();drawSquish();
+  if(sqRunning)return;sqRunning=true;sqLastT=performance.now();
+  requestAnimationFrame(squishLoop);
+}
+function eventUnit(e){
+  var r=sqCanvas.getBoundingClientRect();
+  var f=squishShape==="pudding"?.365:.4; /* match sqR so the finger tracks the material */
+  var x=((e.clientX-r.left)/r.width-.5)/f,y=((e.clientY-r.top)/r.height-.5)/f;
+  var len=Math.sqrt(x*x+y*y),cap=squishShape==="pudding"?2.6:1.3;
+  if(len>cap){x*=cap/len;y*=cap/len}
+  return [x,y];
+}
+function sndStretch(L){
+  if(squishShape==="bear"){ /* no sand: 拉开一声低沉咚，脆皮脆响叠在上面 */
+    sndBearStretch(L,shellOn()?.6:1);
+    if(shellOn()&&Math.random()<(.4+.5*L)/shellCadence())
+      noiseBurst(.034,Math.min(.68,(.18+.22*L)*(1+shellHard()*.17)),rnd(3000+shellHard()*70,4800+shellHard()*90));
+    return;
+  }
+  sndStretchSand(L);
+}
+function sndStretchSand(L){
+  if(shellOn()){
+    /* 拉长脆皮布丁：沙沙的拉长摩擦声打底，脆壳被扯得咔咔开裂 —
+       longer pull = louder, brighter sand and more frequent crisp ticks */
+    sandKick(.1+L*.18,.3+L*.6);
+    sandGrains(4,.08,.045+.06*L,2600,6400);
+    if(Math.random()<(.35+.45*L)/shellCadence())
+      noiseBurst(.034,Math.min(.66,(.16+.2*L)*(1+shellHard()*.17)),rnd(3000+shellHard()*70,4800+shellHard()*90));
+    if(L>.5&&Math.random()<.3)
+      setTimeout(function(){noiseBurst(.04,Math.min(.55,.24*(1+shellHard()*.17)),rnd(2700,4400))},45);
+    return;
+  }
+  /* gel grains sliding: longer pull = louder, brighter sand */
+  sandKick(.14+L*.24,L*.55);
+  sandGrains(3,.07,.04+.05*L,2400,5600);
+}
+function squishDown(e){
+  var p=eventUnit(e),f=feel();
+  var d={id:e.pointerId,x:p[0],y:p[1],tx:p[0],ty:p[1],depth:f.init,maxDepth:f.init,
+         radius:f.rBase+f.rGrow*f.init,held:true,hold:0,relAge:0,tau:1.6,tickAcc:0,crackAcc:0,
+         moveAcc:0,trailAcc:0,seed:Math.random()*6.28};
+  /* small negative head starts: after the touch-down chunk, the first
+     hold or drag chunk takes a touch longer to come off */
+  d.peelAcc=-.18;d.peelDist=-.1;
+  if(STRETCH_CFG[squishShape]){
+    /* grab point clamped onto the toy; dragging from here stretches it
+       (thick shell: stretchCfg makes it pull shorter and snap back harder) */
+    var cfg=stretchCfg(squishShape);
+    var gx=Math.max(-cfg.grabX,Math.min(cfg.grabX,p[0])),
+        gy=Math.max(cfg.grabY0,Math.min(cfg.grabY1,p[1]));
+    d.stretch={id:e.pointerId,cfg:cfg,gx:gx,gy:gy,sx:p[0],sy:p[1],cx:gx,cy:gy,tx:gx,ty:gy,
+      vx:0,vy:0,fvx:0,fvy:0,held:true,engaged:false,maxL:0,cheer:0,sandAcc:0,crackAcc:0,lastT:performance.now()};
+    stretches.push(d.stretch);
+  }
+  dents.push(d);sqPointers[e.pointerId]=d;
+  if(sandAllowed()){ /* 猫爪/布丁落指的沙沙；小熊/桃子只有下面的芯声 */
+    if(shellOn()){
+      /* finger lands on shell: brighter sand puff + crumbs; the peelAt
+         below adds the 咔嚓 crunch on top */
+      sandPuff(.16,.12,3800,2100);sandGrains(6,.1,.06,2600,6200);sandKick(.2,.55);
+    }
+    else{ /* finger lands: a soft sand puff that darkens as it sinks in */
+      sandPuff(.17,.13,3000,1700);sandGrains(4,.08,.05,2000,4800);sandKick(.32,.2);
+    }
+  }
+  if(squishShape==="bear")sndBearPress(shellOn()?.6:1);
+  else if(squishShape==="peach")sndSlimePress(shellOn()?.48:1);
+  buzz(10);
+  /* one press, one satisfying shatter: touch-down breaks a big chunk
+     (plus two smaller pieces, see peelAt) off the shell; after that
+     only the hold/drag intervals in squishLoop and squishMove add more */
+  if(shellOn())peelAt(p[0],p[1],rnd(.3,.35)*f.peelPatch,true);
+}
+function squishMove(e){
+  var d=sqPointers[e.pointerId];if(!d)return;
+  var p=eventUnit(e),dist=Math.hypot(p[0]-d.tx,p[1]-d.ty),f=feel();
+  var prevX=d.tx,prevY=d.ty;
+  if(squishShape==="peach") /* dragging sets the slime wobbling */
+    jellyV=Math.max(-1,Math.min(1,jellyV+(p[0]-prevX)*.3));
+  d.tx=p[0];d.ty=p[1];
+  var s=d.stretch;
+  if(s){
+    var now=performance.now(),dtm=Math.max(8,now-s.lastT)/1000;s.lastT=now;
+    s.fvx=s.fvx*.65+((p[0]-prevX)/dtm)*.35;
+    s.fvy=s.fvy*.65+((p[1]-prevY)/dtm)*.35;
+    var rawX=p[0]-s.sx,rawY=p[1]-s.sy,rawL=Math.hypot(rawX,rawY);
+    if(rawL>.1)s.engaged=true;
+    if(s.engaged){
+      /* soft cap: the farther you pull, the more it resists.
+         Bear's cap is low and its resistance high: it only opens a little */
+      var eff=s.cfg.maxPull*Math.tanh(rawL/s.cfg.resist),sc=rawL>0?eff/rawL:0;
+      s.tx=s.gx+rawX*sc;s.ty=s.gy+rawY*sc;
+      if(eff>s.maxL)s.maxL=eff;
+      d.tx=s.tx;d.ty=s.ty; /* grip dent rides the pulled tip */
+      s.sandAcc+=dist;
+      while(s.sandAcc>.12){s.sandAcc-=.12;sndStretch(eff);buzz(3)}
+      var cheer=eff>s.cfg.cheer2?2:eff>s.cfg.cheer1?1:0;
+      if(cheer>s.cheer){
+        s.cheer=cheer;
+        var cc=stageXY(sqCanvas),tip=toPx([s.tx,s.ty]);
+        floater(cc.x+tip[0]-sqSize/2,cc.y+tip[1]-sqSize/2-sqR()*.35,
+          squishShape==="bear"
+            ?(cheer===2?"🐻 使劲拉开啦！":"🐻 拉开一点啦！")
+            :(cheer===2?"🍮 拉得好长！！":"🍮 拉长啦！"),"#e8930c",21);
+        if(cheer===2)buzz([12,30,12]);
+      }
+      if(squishMat==="crispy"&&eff>s.cfg.crackAt){
+        /* stretched far enough, the crispy shell cracks open along the
+           neck — one medium chunk per long pull, not a shower */
+        s.crackAcc+=dist;
+        while(s.crackAcc>.45*shellCadence()){
+          s.crackAcc-=.45*shellCadence();
+          var dirx=rawX/rawL,diry=rawY/rawL,along=rnd(0,.35),side=rnd(-.25,.25);
+          peelAt(dirx*along-diry*side,s.cfg.centerY+diry*along+dirx*side,
+                 rnd(.16,.2)*f.peelPatch);
+        }
+      }
+    }
+  }
+  d.moveAcc+=dist;
+  while(d.moveAcc>.09){d.moveAcc-=.09;
+    if(!(squishShape==="bear"&&s&&s.engaged))foamTick(d.depth)} /* bear 拉开只有咚声，不再叠敲击 */
+  if(squishMat==="crispy"&&d.depth>Math.min(f.peelDrag,(s&&s.engaged)?.26*(f.dentScale||1):Infinity)){
+    /* dragging the sunken dent strips the shell off along its path —
+       including while the drag has engaged the stretch (bear/pudding),
+       which used to switch drag-peeling off entirely and strand the
+       outer ring of shell no matter how much you rubbed it */
+    d.peelDist=(d.peelDist||0)+dist;
+    while(d.peelDist>f.peelDragDist*shellDragFactor()){ /* 壳越厚，拖着剥只稍费劲一点 */
+      d.peelDist-=f.peelDragDist*shellDragFactor();
+      peelAt(p[0]+rnd(-.05,.05),p[1]+rnd(-.05,.05),rnd(.26,.31)*f.peelPatch);
+    }
+  }
+  d.trailAcc+=dist; /* kneading leaves a fading trail of dents (slime: sticky smear) */
+  if(d.trailAcc>f.trailDist&&d.depth>f.trailMin&&!(s&&s.engaged)){
+    d.trailAcc=0;
+    dents.push({id:null,x:prevX,y:prevY,tx:prevX,ty:prevY,depth:d.depth*f.trailDepth,
+      maxDepth:d.depth*f.trailDepth,radius:f.rBase+f.rGrow*d.depth*f.trailDepth,
+      held:false,hold:0,relAge:0,
+      tau:f.trailTau,tickAcc:0,crackAcc:0,moveAcc:0,trailAcc:0,seed:Math.random()*6.28});
+  }
+}
+function finishDent(d,scoreIt){
+  if(!d||!d.held)return;
+  d.held=false;d.relAge=0;
+  var f=feel();
+  /* the longer/deeper you held it, the longer it remembers —
+     bear forgets in a blink, slime peach remembers for seconds */
+  d.tau=f.tauBase+Math.min(d.hold,2.5)*f.tauHold+d.maxDepth*f.tauDepth;
+  if(f.jellyKick)jellyV-=f.jellyKick*Math.min(1,d.maxDepth/f.cap);
+  if(squishShape==="peach"&&d.maxDepth>f.cap*.35) /* finger lifts a sticky peak off the slime */
+    slimePeak={x:d.x,y:d.y,h:.04,v:1.05*Math.min(1,d.maxDepth/f.cap)};
+  var s=d.stretch,stretched=false;
+  if(s){
+    if(s.engaged&&s.maxL>s.cfg.minStretch){
+      stretched=true;
+      s.held=false;
+      /* a flick throws it a little farther before it retracts
+         (hard bear barely throws, then snaps straight back) */
+      s.vx=Math.max(-1.2,Math.min(1.2,s.fvx*s.cfg.flick));
+      s.vy=Math.max(-1.2,Math.min(1.2,s.fvy*s.cfg.flick));
+      if(squishShape==="bear"){
+        sndBearRelease(shellOn()?.6:1.05,Math.min(1,s.maxL/Math.max(.15,s.cfg.maxPull))); /* 弹回咚咚两下，拉得越开越低沉，无沙沙 */
+        if(shellOn())noiseBurst(.04,Math.min(.6,.26*(1+shellHard()*.17)),rnd(3000+shellHard()*70,4400+shellHard()*90));
+      }else{
+        /* sand sighing as the gel slides back; longer pull, longer sigh.
+           Crispy adds crumb grains and a last crisp tick as the shell settles */
+        sandPuff(.35+.5*s.maxL,.09+.09*s.maxL,shellOn()?3800:3200,1100);
+        sandGrains(shellOn()?8:5,.24,.05,2200,shellOn()?6200:4600);
+        sandKick(.24,shellOn()?.45:.15);
+        if(shellOn())noiseBurst(.04,Math.min(.55,.22*(1+shellHard()*.17)),rnd(3000+shellHard()*70,4200+shellHard()*90));
+      }
+      if(s.maxL>s.cfg.cheer2)buzz(14);
+    }else{
+      stretches=stretches.filter(function(o){return o!==s});
+    }
+    d.stretch=null;
+  }
+  if(scoreIt){
+    var c=stageXY(sqCanvas),R=sqR();
+    if(s&&s.maxL>s.cfg.minStretch+.03){
+      var tip=toPx([s.cx,s.cy]);
+      addScore(s.maxL>s.cfg.score2?8:s.maxL>s.cfg.score1?5:3,
+        c.x+tip[0]-sqSize/2,c.y+tip[1]-sqSize/2-R*.4,true);
+    }else{
+      addScore(d.maxDepth>f.scoreHi?6:d.maxDepth>f.scoreMid?3:1,c.x+d.x*R,c.y+d.y*R-R*.4,true);
+    }
+  }
+  if(!stretched){
+    if(sandAllowed()){
+      /* 猫爪/布丁：grains settling back, deeper dent = longer soft rustle;
+         crispy keeps a brighter crumb scatter over the sand */
+      sandPuff(.22+.3*d.maxDepth,.035+.05*d.maxDepth,shellOn()?2800:2100,950);
+      if(shellOn())sandGrains(5,.16,.045,2600,6000);
+      sandKick(.12,shellOn()?.35:.05);
+    }
+    /* 小熊/桃子松手只有芯声（脆皮时脆响已在剥壳时响过） */
+    if(squishShape==="bear")sndBearRelease(shellOn()?.55:1);
+    else if(squishShape==="peach"&&d.maxDepth>f.cap*.23)
+      sndSlimeRelease(d.maxDepth,shellOn()?.5:1);
+  }
+  if(d.maxDepth>f.scoreHi)buzz(16);
+}
+function squishUp(e){
+  var d=sqPointers[e.pointerId];
+  if(d){delete sqPointers[e.pointerId];finishDent(d,true)}
+}
+function releaseAllSquish(){
+  Object.keys(sqPointers).forEach(function(id){finishDent(sqPointers[id],false)});
+  sqPointers={};
+  sandStop(); /* leaving the toy: rustle dies out instead of hanging */
+}
+function resetSquish(){dents=[];stretches=[];shellHoles=[];flakes=[];peelCoverage=0;peelStage=0;lastPeelAt=0;sqPointers={};
+  shellLayers=shellChosen;shellPeeled=false;updateShellUI(); /* 换形状/换颜色/重开：按选定的层数裹一整块新厚壳 */
+  jelly=0;jellyV=0;slimePeak=null;slump=squishShape==="peach"?.15:0;
+  if(mode==="squish")drawSquish()}
+function updateSquishHint(){
+  if(squishMat==="crispy"&&shellPeeled){
+    $("squishHint").textContent="🎉 芯露出来啦 · 点「＋ 再裹上脆壳」继续剥";
+    return;
+  }
+  $("squishHint").textContent=
+    squishShape==="pudding"
+    ?(squishMat==="crispy"
+      ?"🍮 按住往上/往外拖拉长 · 脆皮裂开露芯 · 松手慢慢缩回去"
+      :"🍮 按住往上/往外拖 · 拉得越长越细 · 松手慢慢缩回去")
+    :squishShape==="bear"
+    ?(squishMat==="crispy"
+      ?"🐻 小熊硬硬的 · 按住揉、拖着捏 · 脆皮整只剥完露芯"
+      :"🐻 小熊偏硬 · 坑浅浅的 · 按住往外拖能拉开一点 · 松手弹回")
+    :squishShape==="peach"
+    ?(squishMat==="crispy"
+      ?"🍑 史莱姆芯陷得深还会流动 · 脆皮一片片掉露芯"
+      :"🍑 水蜜桃像史莱姆 · 深坑拉丝 · 松手晃悠悠摊开")
+    :(squishMat==="crispy"
+      ?"🍫 按出坑拖着捏 · 脆皮一片片掉露芯 · 松手慢慢鼓回来"
+      :"🫳 按出坑 · 多指一起捏 · 拖着揉 · 松手看它慢慢鼓回来");
+}
+function setShape(name){
+  squishShape=name;
+  sandStop(); /* switching shape: kill any lingering sand bed at once （小熊/桃子不带沙沙尾巴） */
+  document.querySelectorAll("#squishChips .chip").forEach(function(c){
+    c.classList.toggle("on",c.dataset.shape===name);
+  });
+  updateSquishHint();
+  resetSquish();
+}
+function setMat(name){
+  squishMat=name;
+  sandStop(); /* switching material: rustle restarts clean on the next touch */
+  document.querySelectorAll("#matChips .chip").forEach(function(c){
+    c.classList.toggle("on",c.dataset.mat===name);
+  });
+  $("squishBoard").classList.toggle("crispy",name==="crispy");
+  updateSquishHint();
+  resizeSquish();
+  resetSquish(); /* fresh shell / fresh foam */
+}
+function bindChip(el,fn){
+  var handler=function(){
+    var now=Date.now();
+    if(now-(+el.dataset.t||0)<450)return;el.dataset.t=String(now);
+    audio();fn();
+    if(squishMat==="crispy")sndCrack(); /* 脆响；小熊/桃子的沙沙层已被 sandAllowed 关掉 */
+    else if(squishShape==="bear")sndBearPress(.65);
+    else if(squishShape==="peach")sndSlimePress(.65);
+    else{sandPuff(.09,.06,3300,2300);sandGrains(3,.05,.04,2400,5200)}
+    buzz(10);
+  };
+  el.addEventListener("pointerdown",handler);
+  el.addEventListener("click",handler);
+}
+document.querySelectorAll("#squishChips .chip").forEach(function(c){
+  bindChip(c,function(){setShape(c.dataset.shape)});
+});
+document.querySelectorAll("#matChips .chip").forEach(function(c){
+  bindChip(c,function(){setMat(c.dataset.mat)});
+});
+function setShellColor(hex,el){
+  shellColor=hex; /* shell only: the core keeps the shape's original colors */
+  document.querySelectorAll("#colorChips .swatch").forEach(function(sw){
+    sw.classList.toggle("on",sw===el);
+  });
+  $("customColor").value=hex;
+  /* picking a color re-coats the whole toy in a fresh, intact shell:
+     peel holes, scattered flakes and peel progress all reset */
+  resetSquish();
+}
+document.querySelectorAll("#colorChips .swatch[data-color]").forEach(function(sw){
+  bindChip(sw,function(){setShellColor(sw.dataset.color,sw)});
+});
+$("customColor").addEventListener("input",function(){
+  setShellColor(this.value,$("customSwatch"));
+});
+/* 脆壳层数：玩家自己裹，裹几层随玩家。裹多层就是一整块更厚的壳：
+   ＋让这块壳更厚（手感更硬、脆响更大，破口被新裹的盖住），－让它
+   更薄；整块剥完露芯后，＋按同样的层数重新裹上一整块。 */
+function updateShellUI(){
+  var lab=$("layerLabel");if(!lab)return;
+  var hard=shellLayers>=7?" · 硬邦邦":shellLayers>=5?" · 超硬":
+           shellLayers>=3?" · 很硬":shellLayers===2?" · 偏硬":"";
+  lab.textContent=shellPeeled?"脆壳剥完啦":"脆壳 "+shellLayers+"层"+hard;
+  $("layerPlus").textContent=shellPeeled?"＋ 再裹上脆壳":"＋ 再裹一层";
+  $("layerMinus").classList.toggle("off",shellPeeled||shellLayers<=1);
+  $("layerPlus").classList.toggle("off",!shellPeeled&&shellLayers>=9);
+  updateSquishHint();
+}
+function layerFloater(msg){
+  var c=stageXY(sqCanvas);
+  floater(c.x,c.y-sqR()*.95,msg,"#7c3aed",20);
+}
+function recoatShell(){
+  shellPeeled=false;
+  shellHoles=[];peelCoverage=0;peelStage=0;lastPeelAt=0;
+  updateShellUI();drawSquish();
+}
+function bindLayerBtn(el,fn){
+  el.addEventListener("pointerdown",function(){audio();fn()});
+  el.addEventListener("click",function(e){if(e.detail===0){audio();fn()}}); /* 键盘 */
+}
+bindLayerBtn($("layerPlus"),function(){
+  if(!shellPeeled&&shellLayers>=9){layerFloater("最多裹9层啦，已经硬邦邦了！");buzz(14);return}
+  if(!shellPeeled)shellLayers++; /* 剥完后是按同样层数重新裹，不再加厚 */
+  shellChosen=shellLayers;
+  recoatShell();
+  sndCrack();
+  if(sandAllowed()){sandPuff(.18,.08,2600,1500);sandGrains(6,.12,.05,2400,5600)} /* 只有猫爪/布丁有裹壳沙沙，小熊/桃子没有 */
+  layerFloater(shellLayers>1?"🍫 现在"+shellLayers+"层厚壳，更硬更脆！":"🍫 裹上啦！脆壳1层");
+  buzz(12);
+});
+bindLayerBtn($("layerMinus"),function(){
+  if(shellPeeled||shellLayers<=1){
+    layerFloater(shellPeeled?"已经剥完啦，点＋再裹上脆壳":"至少留一层脆壳哦");
+    buzz(14);return;
+  }
+  shellLayers--;shellChosen=shellLayers;
+  recoatShell();
+  sndCrack();
+  layerFloater("少一层，现在"+shellLayers+"层，没那么硬啦");
+  buzz(10);
+});
+updateShellUI();
+resizeSquish();drawSquish();
+
+/* ---------- mode 5: fizz bag （爆浆袋） ----------
+   A clear vacuum bag holding six big soda balls. Long-press a ball: it
+   squashes, fizzes harder and harder, then bursts — the liquid spreads
+   inside the bag as a foamy pool that keeps gurgling with rising bubbles.
+   Pop all six and the whole bag is soda. Every 「换一袋新的」 rotates to
+   the next flavour pairing: ball colours, fruit decorations, liquid,
+   title and backdrop all change together. */
+var fzCanvas=$("fizzCanvas"),fzCtx=fzCanvas.getContext("2d");
+var fzW=0,fzH=0,fzBalls=[],fzPools=[],fzDrops=[],fzBubbles=[],fzPointers={};
+var fzPopped=0,fzRunning=false,fzLastT=0,fzShake=0,fzDone=false;
+var fzSand=null,fzTail=0; /* 沙沙声连续层 + 爆开后的沙沙尾巴强度 */
+/* 手指搅液体：搅动能量/漩涡中心/角速度。搅动不拉丝，而是让两种
+   颜色真正融合：fzMix 是混合度 0→1，搅得越多越接近整袋均匀的
+   混合色（粉+蓝=紫），颜色平滑过渡。 */
+var fzMix=0,fzStirEnergy=0,fzStirCx=0,fzStirCy=0,fzStirVx=0,fzStirVy=0,fzStirSpin=0;
+function fzSeedRand(seed){var s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+var fzCrinkles=(function(){var r=fzSeedRand(20261230),arr=[],i,j;
+  for(i=0;i<26;i++){var x=r(),y=r(),pts=[[x,y]],a=r()*6.28;
+    for(j=0;j<3;j++){a+=(r()-.5)*1.6;x+=Math.cos(a)*(.05+r()*.11);y+=Math.sin(a)*(.05+r()*.11);pts.push([x,y])}
+    arr.push({pts:pts,bright:r()<.3})}
+  return arr})();
+/* 四套搭配轮换：a/b 两侧各一种水果，球色、液体、装饰都从这里取 */
+var FZ_THEMES=[
+ {title:"🍓 草莓蓝莓汽水袋",short:"草莓蓝莓",banner:"草莓蓝莓沙沙响 · 换一袋继续爆",
+  board:"radial-gradient(ellipse 95% 60% at 50% 42%,#4b3577 0%,#2e2560 55%,#1a1745 100%)",
+  countBg:"#ff9ec0",countFg:"#5c1440",btnBg:"#3d7bff",btnShadow:"#2456c9",
+  a:{fruit:"strawberry",grad:["#ffb3c9","#ff6f9c","#f43f74","#d61c5c"],
+     dot:"rgba(255,235,242,.45)",stroke:"rgba(255,205,222,.5)",
+     pool:["rgba(255,150,185,.92)","rgba(250,95,145,.92)","rgba(225,50,105,.94)"],
+     speck:"255,240,246",drop:"rgba(244,90,140,.9)",floater:"#ff5c8a"},
+  b:{fruit:"blueberry",grad:["#a8c8ff","#5b8cff","#3563e0","#2447b8"],
+     dot:"rgba(220,235,255,.45)",stroke:"rgba(190,215,255,.5)",
+     pool:["rgba(140,180,255,.92)","rgba(85,130,245,.92)","rgba(50,85,210,.94)"],
+     speck:"230,242,255",drop:"rgba(80,130,240,.9)",floater:"#6ea8ff"}},
+ {title:"🥭 芒果蜜桃汽水袋",short:"芒果蜜桃",banner:"芒果蜜桃沙沙响 · 换一袋继续爆",
+  board:"radial-gradient(ellipse 95% 60% at 50% 42%,#5e3a5c 0%,#3d2554 55%,#20153f 100%)",
+  countBg:"#ffc46b",countFg:"#5c3405",btnBg:"#ff8a3d",btnShadow:"#d96a1e",
+  a:{fruit:"mango",grad:["#ffe3a3","#ffb03d","#ff8a1e","#e86a00"],
+     dot:"rgba(255,242,214,.5)",stroke:"rgba(255,222,170,.55)",
+     pool:["rgba(255,205,120,.92)","rgba(255,160,60,.92)","rgba(240,120,20,.94)"],
+     speck:"255,244,214",drop:"rgba(255,150,50,.9)",floater:"#ffb03d"},
+  b:{fruit:"peach",grad:["#ffe8d9","#ffbfa3","#ff9671","#f0714f"],
+     dot:"rgba(255,240,230,.5)",stroke:"rgba(255,216,196,.55)",
+     pool:["rgba(255,196,168,.92)","rgba(255,150,115,.92)","rgba(240,105,75,.94)"],
+     speck:"255,242,232",drop:"rgba(255,140,105,.9)",floater:"#ff9671"}},
+ {title:"🍇 葡萄柠檬汽水袋",short:"葡萄柠檬",banner:"葡萄柠檬沙沙响 · 换一袋继续爆",
+  board:"radial-gradient(ellipse 95% 60% at 50% 42%,#3d2a6e 0%,#261d55 55%,#151238 100%)",
+  countBg:"#c9a8ff",countFg:"#38135c",btnBg:"#8b5cf6",btnShadow:"#6d3fd4",
+  a:{fruit:"grape",grad:["#d9c2ff","#a678f0","#7c3aed","#5b21b6"],
+     dot:"rgba(240,230,255,.45)",stroke:"rgba(221,204,255,.55)",
+     pool:["rgba(196,160,255,.92)","rgba(150,100,240,.92)","rgba(110,60,210,.94)"],
+     speck:"242,234,255",drop:"rgba(150,100,240,.9)",floater:"#b794ff"},
+  b:{fruit:"lemon",grad:["#fff7ae","#ffe873","#ffd93d","#f0b429"],
+     dot:"rgba(255,252,224,.55)",stroke:"rgba(255,240,170,.6)",
+     pool:["rgba(255,240,160,.92)","rgba(255,220,90,.92)","rgba(245,190,40,.94)"],
+     speck:"255,252,220",drop:"rgba(255,215,80,.9)",floater:"#ffd93d"}},
+ {title:"🍉 青提西瓜汽水袋",short:"青提西瓜",banner:"青提西瓜沙沙响 · 换一袋继续爆",
+  board:"radial-gradient(ellipse 95% 60% at 50% 42%,#2c5f57 0%,#1d3f4a 55%,#12263a 100%)",
+  countBg:"#a8e063",countFg:"#234d0d",btnBg:"#3fae6a",btnShadow:"#2b7d4b",
+  a:{fruit:"greengrape",grad:["#d9f7c4","#a8e063","#6fbf3f","#4a9e2f"],
+     dot:"rgba(240,255,226,.5)",stroke:"rgba(214,245,190,.55)",
+     pool:["rgba(190,240,150,.92)","rgba(130,215,90,.92)","rgba(85,180,60,.94)"],
+     speck:"242,255,230",drop:"rgba(130,215,90,.9)",floater:"#9be15d"},
+  b:{fruit:"watermelon",grad:["#ffb3b3","#ff6b6b","#f43f4e","#c9183a"],
+     dot:"rgba(255,236,236,.45)",stroke:"rgba(255,205,205,.55)",
+     pool:["rgba(255,150,150,.92)","rgba(250,90,100,.92)","rgba(225,45,70,.94)"],
+     speck:"255,240,240",drop:"rgba(250,90,100,.9)",floater:"#ff6b81"}}
+];
+var fzThemeIdx=0;
+function fzTheme(){return FZ_THEMES[fzThemeIdx%FZ_THEMES.length]}
+function fzSide(type){return fzTheme()[type]}
+function resetFizz(advance){
+  if(advance)fzThemeIdx=(fzThemeIdx+1)%FZ_THEMES.length; /* 换一袋 = 换一套搭配 */
+  var theme=fzTheme();
+  fzPopped=0;fzDone=false;fzPools=[];fzDrops=[];fzBubbles=[];fzPointers={};fzShake=0;fzTail=0;
+  fzMix=0;fzStirEnergy=0;fzStirSpin=0;fzStirVx=0;fzStirVy=0;
+  var types=["b","a","a","b","b","a"],pos=[
+    [.27,.185],[.73,.185],[.27,.5],[.73,.5],[.27,.815],[.73,.815]];
+  fzBalls=types.map(function(type,i){
+    var r=fzSeedRand(1000+i*137),dots=[],k;
+    for(k=0;k<26;k++){var a=r()*6.28,d=Math.sqrt(r())*.82;
+      dots.push({x:Math.cos(a)*d,y:Math.sin(a)*d,r:.02+r()*.055,ph:r()*6.28})}
+    return {type:type,fx:pos[i][0],fy:pos[i][1],popped:false,press:0,pressedBy:null,
+      jelly:0,jellyV:0,seed:i*1.7+1,dots:dots,iceA:rnd(-.5,.5),tickStage:0,bob:rnd(0,6.28)};
+  });
+  $("fizzTitle").textContent=theme.title;
+  $("fizzBoard").style.background=theme.board;
+  var cntEl=$("fizzCount");cntEl.textContent="0 / 6";
+  cntEl.style.background=theme.countBg;cntEl.style.color=theme.countFg;
+  var againEl=$("fizzAgain");againEl.classList.remove("show");
+  againEl.style.background=theme.btnBg;
+  againEl.style.boxShadow="0 4px 0 "+theme.btnShadow+",0 10px 20px rgba(0,0,0,.35)";
+  $("fizzHint").textContent="🫳 长按大球捏爆它 · 爆开的液体能手指搅一搅";
+  if(mode==="fizz")drawFizz(performance.now());
+}
+function fzBag(){
+  var x=16,y=52,w=Math.max(120,fzW-32),h=Math.max(160,fzH-52-44);
+  return {x:x,y:y,w:w,h:h,r:24};
+}
+function fzBallGeom(b,bag){
+  return {x:bag.x+b.fx*bag.w,y:bag.y+b.fy*bag.h,
+    r:Math.min(bag.w*.205,bag.h*.148)};
+}
+function resizeFizz(){
+  var board=$("fizzBoard"),w=board.clientWidth,h=board.clientHeight;
+  if(w>0&&h>0){fzW=w;fzH=h}
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  fzCanvas.width=Math.round(fzW*dpr);fzCanvas.height=Math.round(fzH*dpr);
+  fzCanvas._dpr=dpr;
+}
+window.addEventListener("resize",function(){if(mode==="fizz"){resizeFizz();drawFizz(performance.now())}});
+function startFizz(){
+  resizeFizz();
+  if(!fzBalls.length)resetFizz();
+  if(fzRunning)return;fzRunning=true;fzLastT=performance.now();
+  requestAnimationFrame(fizzLoop);
+}
+function fizzLoop(t){
+  if(mode!=="fizz"){fzRunning=false;return}
+  var dt=Math.min(.05,(t-fzLastT)/1000||.016);fzLastT=t;
+  stepFizz(dt,t);drawFizz(t);
+  requestAnimationFrame(fizzLoop);
+}
+function stepFizz(dt,t){
+  fzShake=Math.max(0,fzShake-dt*3.2);
+  var pressMax=0;
+  fzBalls.forEach(function(b){
+    if(b.popped)return;
+    if(b.pressedBy!==null){
+      b.press=Math.min(1,b.press+dt/.62); /* 长按约0.62秒捏爆，越捏越紧 */
+      pressMax=Math.max(pressMax,b.press);
+      var stage=Math.min(7,Math.floor(b.press*8));
+      if(stage>b.tickStage){b.tickStage=stage;sndFizzPress(b.press);buzz(5+stage*2)}
+      if(b.press>=1)popFizzBall(b);
+    }else if(b.press>0){
+      b.press=Math.max(0,b.press-dt*2.6); /* 松手太早：弹回去，不爆 */
+      if(b.press===0)b.tickStage=0;
+    }
+    /* jelly wobble spring */
+    var acc=-b.jelly*90-b.jellyV*7;b.jellyV+=acc*dt;b.jelly+=b.jellyV*dt;
+  });
+  /* 汽水沙沙声只在球爆开、液体出来之后才有（爆开尾巴 + 搅液体）；
+     长按捏球过程中没有汽水声，只有下面低频的袋子挤压摩擦声。
+     捏新球时上一颗的汽水尾巴也压掉，不串进挤压过程。
+     anyPress 按当前帧末状态算：刚爆开的那颗不算在捏，汽水声立刻起。 */
+  var anyPress=fzBalls.some(function(b){return !b.popped&&b.pressedBy!==null});
+  fzTail*=Math.exp(-dt*(anyPress?6:2.1));if(fzTail<.02)fzTail=0;
+  /* 搅动衰减：手指停了漩涡还转一会儿，慢慢平息 */
+  fzStirEnergy*=Math.exp(-dt*1.05);if(fzStirEnergy<.015)fzStirEnergy=0;
+  fzStirSpin*=Math.exp(-dt*.75);
+  fzStirVx*=Math.exp(-dt*3.2);fzStirVy*=Math.exp(-dt*3.2);
+  /* 松手后漩涡自己转的那一会儿，颜色也在继续慢慢融合 */
+  if(fzStirEnergy>.15)fzAddMix(dt*fzStirEnergy*.04);
+  var sandLvl=Math.max(anyPress?0:fzTail,
+    fzStirEnergy>0?.3+fzStirEnergy*.95:0);
+  if(anyPress&&Math.random()<dt*(10+pressMax*26))
+    fzGrains(2,.06,.07+pressMax*.08,420,1500,0); /* 袋子挤压的塑料窸窣，低频无汽水 */
+  if(sandLvl>0){
+    fzSandDrive(sandLvl,.3+fzStirEnergy*.65);
+    if(fzStirEnergy>.12&&Math.random()<dt*(14+fzStirEnergy*60))
+      fzGrains(3,.05,.12+fzStirEnergy*.16,1500,6400,0); /* 搅动带起的沙沙 */
+  }else if(fzSand)fzSandDrive(0,0);
+  var bagNow=fzBag();
+  fzPools.forEach(function(p){
+    p.t=Math.min(1,p.t+dt/(p.full?1.6:1.15));
+    /* 液体被搅动：整摊颜色跟着水流漂移打转，弹簧慢慢拉回原位，
+       两色互相压过去、混在一起；泡沫斑点随之旋转 */
+    var flow=fzFlowAt(p.x,p.y);
+    if(flow){
+      p.vx+=(flow.vx*.38-p.vx)*Math.min(1,dt*1.7);
+      p.vy+=(flow.vy*.38-p.vy)*Math.min(1,dt*1.7);
+      p.spinV+=(fzStirSpin*flow.k-p.spinV)*Math.min(1,dt*1.4);
+    }
+    p.vx+=(p.hx-p.x)*2.3*dt;p.vy+=(p.hy-p.y)*2.3*dt;
+    var damp=Math.exp(-dt*1.15);p.vx*=damp;p.vy*=damp;
+    p.x=Math.max(bagNow.x+34,Math.min(bagNow.x+bagNow.w-34,p.x+p.vx*dt));
+    p.y=Math.max(bagNow.y+34,Math.min(bagNow.y+bagNow.h-34,p.y+p.vy*dt));
+    p.spin+=p.spinV*dt;p.spinV*=Math.exp(-dt*.85);
+    /* 水果/冰块在液体里漂移旋转，被水流推着绕圈 */
+    p.fruitVx+=((.22-p.fruitOx)*5.5-p.fruitOy*p.spinV*2.2)*dt;
+    p.fruitVy+=((-.2-p.fruitOy)*5.5+p.fruitOx*p.spinV*2.2)*dt;
+    var fd=Math.exp(-dt*1.6);p.fruitVx*=fd;p.fruitVy*=fd;
+    p.fruitOx=Math.max(-.62,Math.min(.62,p.fruitOx+p.fruitVx*dt));
+    p.fruitOy=Math.max(-.6,Math.min(.6,p.fruitOy+p.fruitVy*dt));
+    p.rotV+=(p.spinV*.75-p.rotV)*Math.min(1,dt*1.2);
+    p.rot+=p.rotV*dt;
+    /* gurgle: spawn rising bubbles inside the pool */
+    if(Math.random()<dt*(p.full?26:15)&&fzBubbles.length<240){
+      var a=Math.random()*6.28,d=Math.sqrt(Math.random());
+      fzBubbles.push({x:p.x+Math.cos(a)*d*p.rx*.85,y:p.y+Math.sin(a)*d*p.ry*.7,
+        r:rnd(1.6,4.6),vy:rnd(14,34),ph:rnd(0,6.28),pool:p});
+    }
+  });
+  fzBubbles=fzBubbles.filter(function(bb){
+    var fl2=fzFlowAt(bb.x,bb.y);
+    if(fl2){var bbBlend=Math.min(1,dt*2.6*fl2.k);
+      bb.svx=((bb.svx||0)+(fl2.vx-(bb.svx||0))*bbBlend);
+      bb.svy=((bb.svy||0)+(fl2.vy-(bb.svy||0))*bbBlend)}
+    bb.svx=(bb.svx||0)*Math.exp(-dt*1.3);bb.svy=(bb.svy||0)*Math.exp(-dt*1.3);
+    bb.x+=bb.svx*dt;bb.y+=bb.svy*dt;
+    bb.y-=bb.vy*dt*(1-Math.min(.65,fzStirEnergy)); /* 搅起来气泡先横着漂 */
+    bb.x+=Math.sin(t/300+bb.ph)*.35;
+    var top=bb.pool?bb.pool.y-bb.pool.ry*.92:fzBag().y+16;
+    return bb.y>top;
+  });
+  fzDrops=fzDrops.filter(function(d){
+    d.vy+=620*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.life-=dt;
+    return d.life>0;
+  });
+}
+function popFizzBall(b){
+  var bag=fzBag(),g=fzBallGeom(b,bag);
+  b.popped=true;b.press=0;
+  Object.keys(fzPointers).forEach(function(id){
+    if(fzPointers[id].ball===b)fzPointers[id]={bag:true,x:g.x,y:g.y,
+      lx:g.x,ly:g.y,lt:performance.now(),acc:0}}); /* 爆完手指不用抬，直接搅 */
+  fzPopped++;
+  var r=fzSeedRand(5000+fzPopped*331+b.seed*97),speck=[],i;
+  for(i=0;i<70;i++){var a=r()*6.28,d=Math.sqrt(r());
+    speck.push({x:Math.cos(a)*d,y:Math.sin(a)*d,r:.8+r()*2.6,ph:r()*6.28})}
+  /* 新爆开的是还没混过的原色液体，会把已有的混合度冲淡一点 */
+  if(fzPools.length)fzMix*=fzPools.length/(fzPools.length+1);
+  var pool={x:g.x,y:g.y,hx:g.x,hy:g.y,vx:0,vy:0,spin:0,spinV:0,
+    fruitOx:.22,fruitOy:-.2,fruitVx:0,fruitVy:0,rot:0,rotV:0,
+    type:b.type,t:0,seed:b.seed,full:false,speck:speck,
+    rx:bag.w*.40,ry:bag.h*.235,iceA:b.iceA,decor:b.type};
+  fzPools.push(pool);
+  for(i=0;i<30;i++){var ang=Math.random()*6.28,sp=rnd(60,300);
+    fzDrops.push({x:g.x,y:g.y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-70,
+      r:rnd(2,6),life:rnd(.4,.85),
+      color:fzSide(b.type).drop})}
+  for(i=0;i<16;i++)fzBubbles.push({x:g.x+rnd(-g.r,g.r),y:g.y+rnd(-g.r*.6,g.r*.6),
+    r:rnd(2,5.5),vy:rnd(24,55),ph:rnd(0,6.28),pool:pool});
+  fzShake=1;sndFizzPop(b.type);buzz([25,40,65]);
+  burst(g.x,g.y,14,true);
+  floater(g.x,g.y-g.r-8,"💥 爆浆!",fzSide(b.type).floater,22);
+  addScore(6,g.x,g.y);
+  var cnt=$("fizzCount");cnt.textContent=fzPopped+" / 6";
+  cnt.classList.remove("pop");void cnt.offsetWidth;cnt.classList.add("pop");
+  if(fzPopped>=6){
+    fzDone=true;
+    fzPools.forEach(function(p){p.full=true;p.t=Math.min(p.t,.55);
+      p.rx=bag.w*.52;p.ry=bag.h*.34});
+    $("fizzHint").textContent="🥤 整袋都是汽水啦 · 手指搅一搅，两种颜色混在一起";
+    setTimeout(function(){
+      if(mode!=="fizz"||!fzDone)return;
+      showBanner("🥤 整袋汽水啦！",fzTheme().banner);
+      sndFizzFinale();confettiRain();
+      $("fizzAgain").classList.add("show");
+    },850);
+  }else{
+    $("fizzHint").textContent="💥 爆了一个！还剩 "+(6-fzPopped)+" 个 · 液体也能手指搅一搅";
+  }
+}
+/* ---- 手指搅液体：真混合 ----
+   手指划过给液体一个流速场：近处跟着手指走，绕着手指打转成漩涡，
+   气泡、水果、整摊液体都随流漂移旋转；松手后漩涡靠惯性再转一会儿。
+   同时搅动距离累计成混合度 fzMix：两种颜色越搅越融合，最终整袋
+   变成均匀的混合色——不是拉丝条纹，是真的混成一个颜色。
+   混合色按已爆开的两种液体比例算，色相走最短弧插值（粉+蓝=紫、
+   葡萄紫+柠檬黄=莓果粉、青提绿+西瓜红=琥珀黄），不会混成灰褐色。 */
+function fzParseColor(s){
+  var m=s.match(/[\d.]+/g).map(Number);
+  return [m[0],m[1],m[2],m[3]==null?1:m[3]];
+}
+function fzRgbToHsl(r,g,b){
+  r/=255;g/=255;b/=255;
+  var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0,d=mx-mn;
+  if(d>0){
+    s=l>.5?d/(2-mx-mn):d/(mx+mn);
+    if(mx===r)h=((g-b)/d+(g<b?6:0))*60;
+    else if(mx===g)h=((b-r)/d+2)*60;
+    else h=((r-g)/d+4)*60;
+  }
+  return [h,s,l];
+}
+function fzHslToRgb(h,s,l){
+  h=((h%360)+360)%360/360;
+  var q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;
+  function ch(t){
+    if(t<0)t+=1;if(t>1)t-=1;
+    if(t<1/6)return p+(q-p)*6*t;
+    if(t<1/2)return q;
+    if(t<2/3)return p+(q-p)*(2/3-t)*6;
+    return p;
+  }
+  return [ch(h+1/3)*255,ch(h)*255,ch(h-1/3)*255];
+}
+/* 按比例混两个颜色：色相在色环上按权重取平均方向（最短弧） */
+function fzMixWeighted(entries){
+  var x=0,y=0,sat=0,lig=0,alp=0,tot=0;
+  entries.forEach(function(e){
+    var hsl=fzRgbToHsl(e.c[0],e.c[1],e.c[2]),rad=hsl[0]*Math.PI/180;
+    x+=Math.cos(rad)*e.w;y+=Math.sin(rad)*e.w;
+    sat+=hsl[1]*e.w;lig+=hsl[2]*e.w;alp+=e.c[3]*e.w;tot+=e.w;
+  });
+  var hue=Math.atan2(y,x)*180/Math.PI;if(hue<0)hue+=360;
+  /* 饱和度收一点：两种颜色混在一起本就会柔和些，不荧光 */
+  var rgb=fzHslToRgb(hue,Math.min(.88,sat/tot*.85),lig/tot);
+  return [rgb[0],rgb[1],rgb[2],alp/tot];
+}
+function fzRgba(c,alphaScale){
+  return "rgba("+Math.round(c[0])+","+Math.round(c[1])+","+Math.round(c[2])+","+
+    (c[3]*(alphaScale==null?1:alphaScale)).toFixed(3)+")";
+}
+function fzLerpColor(c1,c2,t){
+  return [c1[0]+(c2[0]-c1[0])*t,c1[1]+(c2[1]-c1[1])*t,
+          c1[2]+(c2[2]-c1[2])*t,c1[3]+(c2[3]-c1[3])*t];
+}
+function fzBothTypes(){
+  var a=false,b=false;
+  fzPools.forEach(function(p){if(p.type==="a")a=true;else b=true});
+  return a&&b;
+}
+/* 当前整袋的混合色（浅/中/深三档 + 泡沫色），按两种液体已爆开的
+   个数加权；只有一种颜色时返回 null（没什么可混的） */
+function fzMixedPalette(){
+  var ca=0,cb=0;
+  fzPools.forEach(function(p){if(p.type==="a")ca++;else cb++});
+  if(!ca||!cb)return null;
+  var stops=[],i;
+  for(i=0;i<3;i++)stops.push(fzMixWeighted([
+    {c:fzParseColor(fzSide("a").pool[i]),w:ca},
+    {c:fzParseColor(fzSide("b").pool[i]),w:cb}]));
+  var sa=fzSide("a").speck.split(",").map(Number),
+      sb=fzSide("b").speck.split(",").map(Number);
+  return {stops:stops,
+    speck:[(sa[0]*ca+sb[0]*cb)/(ca+cb),(sa[1]*ca+sb[1]*cb)/(ca+cb),
+           (sa[2]*ca+sb[2]*cb)/(ca+cb)]};
+}
+function fzAddMix(amount){
+  if(amount<=0||fzMix>=1||!fzBothTypes())return;
+  var before=fzMix;
+  fzMix=Math.min(1,fzMix+amount);
+  if(before<.99&&fzMix>=.99&&fzDone){
+    var bag=fzBag();
+    floater(bag.x+bag.w/2,bag.y+bag.h*.42,"✨ 混匀啦!","#4a145e",24);
+    buzz([15,30,15]);
+    $("fizzHint").textContent="✨ 混匀啦 · 整袋变成一个颜色了";
+  }
+}
+function fzFlowAt(x,y){
+  if(fzStirEnergy<.02)return null;
+  var dx=x-fzStirCx,dy=y-fzStirCy,d=Math.hypot(dx,dy)||1;
+  var fall=Math.exp(-(d*d)/(2*165*165));
+  if(fall<.02)return null;
+  var tx=-dy/d,ty=dx/d; /* 切线方向 */
+  var tangential=fzStirSpin*d*.5; /* 漩涡线速度，离中心越远越快 */
+  var k=fall*Math.min(1,.35+fzStirEnergy);
+  return {vx:(tx*tangential+fzStirVx*.6)*k,
+          vy:(ty*tangential+fzStirVy*.6)*k,k:k};
+}
+function fzStirAt(x0,y0,x1,y1,vx,vy){
+  if(!fzPools.length)return;
+  var dist=Math.hypot(x1-x0,y1-y0),speed=Math.hypot(vx,vy);
+  if(dist<1.5)return;
+  fzStirCx=x1;fzStirCy=y1;
+  fzStirVx=fzStirVx*.45+vx*.55;fzStirVy=fzStirVy*.45+vy*.55;
+  fzStirEnergy=Math.max(fzStirEnergy,Math.min(1,.28+speed/950));
+  /* 绕袋子中心划圈 -> 漩涡角速度（带方向） */
+  var bag=fzBag(),cx=bag.x+bag.w/2,cy=bag.y+bag.h/2;
+  var rx=x1-cx,ry=y1-cy,r2=rx*rx+ry*ry+2600;
+  var angVel=Math.max(-6.5,Math.min(6.5,(rx*vy-ry*vx)/r2));
+  fzStirSpin=fzStirSpin*.55+angVel*.45;
+  /* 搅动距离累计混合度：绕袋子划三四圈差不多混匀，
+     搅得快一点混得也稍快一点；颜色随之平滑融合 */
+  fzAddMix(dist/2600*(0.8+Math.min(1,speed/1200)*0.45));
+  /* 气泡被手指直接拨开 */
+  fzBubbles.forEach(function(bb){
+    var dx=bb.x-x1,dy=bb.y-y1,d2=dx*dx+dy*dy;
+    if(d2<150*150){var k2=1-Math.sqrt(d2)/150;
+      bb.svx=(bb.svx||0)+vx*.75*k2;bb.svy=(bb.svy||0)+vy*.75*k2}
+  });
+  /* 水果被水流推着转 */
+  fzPools.forEach(function(p){
+    var dx=x1-p.x,dy=y1-p.y,d2=dx*dx+dy*dy+1800;
+    var cross=(dx*vy-dy*vx)/d2;
+    p.spinV+=cross*.55;p.rotV+=cross*.8;
+    p.fruitVx+=vx*.00045;p.fruitVy+=vy*.00045;
+  });
+}
+/* ---- fizz sounds: 沙沙声（视频里那种） ----
+   不是电子滋滋、不是咕嘟气泡音。真空袋塑料摩擦 + 细密气泡的
+   沙沙声 = 干的细颗粒噪声：中频带通噪声打底（袋子摩擦的肉身），
+   高频细沙粒密密麻麻撒在上面，低频一层塑料绷紧的窸窣。
+   没有任何带音高的合成音，音量给足。 */
+function fzSandEnsure(){
+  if(!soundOn)return null;
+  var ac=audio();if(!ac)return null;
+  if(fzSand)return fzSand;
+  var buf=getNoiseBuf(ac);
+  function layer(rate,freq,q){
+    var src=ac.createBufferSource();src.buffer=buf;src.loop=true;src.playbackRate.value=rate;
+    var f=ac.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=q;
+    var g=ac.createGain();g.gain.value=0;
+    src.connect(f);f.connect(g);g.connect(getSandBus(ac));
+    src.start(0,Math.random()*1.6);
+    return {f:f,g:g};
+  }
+  fzSand={ac:ac,
+    mid:layer(1,1900,.5),      /* 袋子摩擦的肉身 */
+    hi:layer(1.38,4300,.65),   /* 细密气泡沙粒 */
+    lo:layer(.68,780,.9)};     /* 塑料绷紧的窸窣底 */
+  return fzSand;
+}
+/* 连续沙沙层：level 控音量（给得大），bright 控亮度；
+   每帧随机抖动音量，让它沙沙作响而不是平稳的嘶声。 */
+function fzSandDrive(level,bright){
+  if(!soundOn){level=0}
+  var s=fzSand||(level>0?fzSandEnsure():null);
+  if(!s)return;
+  var t=s.ac.currentTime,fl=.76+Math.random()*.52,fl2=.7+Math.random()*.6;
+  s.mid.g.gain.setTargetAtTime(.38*level*fl,t,.018);
+  s.hi.g.gain.setTargetAtTime(.24*level*fl2,t,.014);
+  s.lo.g.gain.setTargetAtTime(.16*level,t,.03);
+  s.mid.f.frequency.setTargetAtTime(1450+bright*2000,t,.05);
+  s.hi.f.frequency.setTargetAtTime(3200+bright*2900,t,.05);
+  s.lo.f.frequency.setTargetAtTime(640+bright*480,t,.06);
+}
+/* 一把细沙粒：短促的带通噪声小颗粒，密密麻麻就是沙沙质感。
+   低频段（塑料窸窣）颗粒稍长。 */
+function fzGrains(count,window,vol,fLo,fHi,delay){
+  if(!soundOn)return;var ac=audio();if(!ac)return;
+  var buf=getNoiseBuf(ac),t0=ac.currentTime+(delay||0),i;
+  var plastic=fHi<2200;
+  for(i=0;i<count;i++){
+    var at=t0+Math.random()*window;
+    var gd=plastic?rnd(.02,.058):rnd(.007,.03);
+    var src=ac.createBufferSource();src.buffer=buf;
+    src.playbackRate.value=rnd(.85,1.45);
+    var bp=ac.createBiquadFilter();bp.type="bandpass";
+    bp.frequency.value=rnd(fLo,fHi);bp.Q.value=rnd(1.1,3.2);
+    var g=ac.createGain();
+    var peak=vol*rnd(.35,1.05)*(1-(at-t0)/(window+.001)*.45);
+    g.gain.setValueAtTime(0,at);
+    g.gain.linearRampToValueAtTime(peak,at+.0025);
+    g.gain.exponentialRampToValueAtTime(.0001,at+gd);
+    src.connect(bp);bp.connect(g);g.connect(getSandBus(ac));
+    src.start(at,rnd(0,1.6));src.stop(at+gd+.02);
+  }
+}
+/* 一阵沙沙涌动：中频带通噪声在颗粒状随机包络下起伏扫频，
+   像手在真空袋上揉搓、气泡在袋里摊开。 */
+function fzRustle(dur,vol,f0,f1,delay){
+  if(!soundOn)return;var ac=audio();if(!ac)return;
+  var t=ac.currentTime+(delay||0);
+  var src=ac.createBufferSource();src.buffer=getNoiseBuf(ac);src.loop=true;
+  src.playbackRate.value=rnd(.95,1.28);
+  var hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=340;
+  var bp=ac.createBiquadFilter();bp.type="bandpass";bp.Q.value=.55;
+  bp.frequency.setValueAtTime(f0,t);
+  bp.frequency.exponentialRampToValueAtTime(Math.max(300,f1),t+dur);
+  var g=ac.createGain(),pts=72,curve=new Float32Array(pts),i,u;
+  for(i=0;i<pts;i++){
+    u=i/(pts-1);
+    /* 快起音：爆开瞬间汽水沙沙立刻到峰值再慢慢散，不先闷响后沙沙 */
+    curve[i]=vol*Math.min(1,u*14)*Math.pow(1-u,.55)*(.55+.65*Math.random());
+  }
+  curve[0]=0;curve[pts-1]=0;
+  g.gain.setValueCurveAtTime(curve,t,dur);
+  src.connect(hp);hp.connect(bp);bp.connect(g);g.connect(getSandBus(ac));
+  src.start(t,rnd(0,1.4));src.stop(t+dur+.03);
+}
+function sndFizzPress(p){
+  /* 捏球过程中只有袋子/球的挤压摩擦声：低频塑料窸窣 + 球被压扁的
+     闷闷摩擦，越捏越紧越明显。没有高频汽水沙粒、没有汽水沙沙层——
+     汽水声要等球爆开、液体出来之后才有。 */
+  fzGrains(Math.round(10+p*14),.18,.1+p*.1,420,1500,0);
+  fzRustle(.26,.16+p*.18,620+p*380,900+p*500,0);
+  shapedNoise(.18,.08+p*.08,520,300,"lowpass",.7,0);
+}
+function sndFizzPop(type){
+  /* 爆开这一刻汽水沙沙才开始：一大片沙沙哗地散开（快起音，
+     不先泡泡闷响再汽水），尾巴慢慢散掉（fzTail 驱动连续层） */
+  fzTail=1.35;
+  fzSandDrive(1.35,1);                               /* 连续汽水层同瞬间起，不等下一帧 */
+  fzGrains(95,.45,.3,1400,6800,0);                   /* 细密气泡沙粒泼开 */
+  fzGrains(28,.35,.18,480,1900,0);                   /* 塑料袋哗啦窸窣 */
+  fzRustle(.95,.48,3300,1650,0);                     /* 沙沙大涌动，音量给足 */
+  fzRustle(.75,.34,2100,3600,.03);                   /* 第二波揉搓扫上去 */
+  fzGrains(46,.8,.16,1800,6200,.25);                 /* 尾巴上零星沙粒 */
+}
+function sndFizzGurgle(){
+  /* 已有液体爆出来时按袋子：整袋汽水沙沙揉搓一阵（没爆开时不调用） */
+  fzTail=Math.max(fzTail,.95);
+  fzRustle(.6,.42,1750,3100,0);
+  fzGrains(72,.55,.26,1500,6500,0);
+  fzGrains(18,.45,.16,500,1800,.02);
+}
+function sndFizzFinale(){
+  /* 整袋爆满：两大波沙沙涌过全袋 */
+  fzTail=1.25;
+  fzRustle(1.15,.5,2400,3800,0);
+  fzRustle(1,.4,3600,1800,.22);
+  fzGrains(120,1,.28,1400,6800,0);
+  fzGrains(34,.8,.2,480,1900,.05);
+}
+function sndFizzRelease(){
+  /* 没捏爆松手：只有塑料袋弹回去的摩擦声，球没开就没有汽水声 */
+  fzRustle(.3,.22,950,560,0);
+  fzGrains(14,.22,.12,420,1500,0);
+  shapedNoise(.16,.07,480,280,"lowpass",.7,0);
+}
+/* ---- fizz drawing ---- */
+function fzBagPath(ctx,bag,inset){
+  var x=bag.x+inset,y=bag.y+inset,w=bag.w-inset*2,h=bag.h-inset*2,r=Math.max(8,bag.r-inset);
+  ctx.beginPath();
+  var seg=14,i,px,py;
+  for(i=0;i<=seg;i++){px=x+r+(w-2*r)*i/seg;py=y+Math.sin(i*1.7)*1.6;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  for(i=1;i<=seg;i++){px=x+w+Math.sin(i*1.9+2)*1.6;py=y+r+(h-2*r)*i/seg;ctx.lineTo(px,py)}
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  for(i=1;i<=seg;i++){px=x+w-r-(w-2*r)*i/seg;py=y+h+Math.sin(i*1.6+4)*1.6;ctx.lineTo(px,py)}
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  for(i=1;i<=seg;i++){px=x+Math.sin(i*2.1+1)*1.6;py=y+h-r-(h-2*r)*i/seg;ctx.lineTo(px,py)}
+  ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+function fzPoolPath(ctx,p){
+  var e=1-Math.pow(1-p.t,3); /* ease-out spread */
+  var rx=p.rx*(.32+.68*e),ry=p.ry*(.32+.68*e),i,a,wob;
+  ctx.beginPath();
+  for(i=0;i<=40;i++){a=i/40*Math.PI*2;
+    wob=1+.16*Math.sin(3*a+p.seed*2.3+(p.spin||0)*1.6)+.10*Math.sin(5*a-p.seed*1.4-(p.spin||0))+.05*Math.sin(8*a+p.seed);
+    var px=p.x+Math.cos(a)*rx*wob,py=p.y+Math.sin(a)*ry*wob;
+    i?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+  ctx.closePath();
+  return {rx:rx,ry:ry,e:e};
+}
+function fzDrawIce(ctx,x,y,s,ang){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(-s/2,-s/2,s,s,s*.22);else ctx.rect(-s/2,-s/2,s,s);
+  ctx.fillStyle="rgba(215,244,255,.55)";ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=1.6;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-s/2,-s*.12);ctx.lineTo(-s*.08,-s/2);
+  ctx.moveTo(s*.14,s/2);ctx.lineTo(s/2,s*.1);
+  ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1.2;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(-s*.18,-s*.22,s*.2,s*.1,-.6,0,6.29);
+  ctx.fillStyle="rgba(255,255,255,.75)";ctx.fill();
+  ctx.restore();
+}
+function fzDrawStrawberry(ctx,x,y,r,ang){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  /* plump heart-shaped berry body */
+  ctx.beginPath();
+  ctx.moveTo(0,r*1.05);
+  ctx.bezierCurveTo(-r*1.05,r*.35,-r*.85,-r*.72,-r*.34,-r*.78);
+  ctx.quadraticCurveTo(0,-r*.92,r*.34,-r*.78);
+  ctx.bezierCurveTo(r*.85,-r*.72,r*1.05,r*.35,0,r*1.05);
+  ctx.closePath();
+  var g=ctx.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r*1.25);
+  g.addColorStop(0,"#ff8fab");g.addColorStop(.55,"#f43f6e");g.addColorStop(1,"#c9184a");
+  ctx.fillStyle=g;ctx.fill();
+  /* seeds */
+  ctx.fillStyle="rgba(255,240,200,.92)";
+  [[-.45,-.3],[0,-.42],[.45,-.3],[-.58,.08],[-.2,.02],[.2,.02],[.58,.08],
+   [-.38,.42],[0,.36],[.38,.42],[-.16,.72],[.16,.72]].forEach(function(pt){
+    ctx.beginPath();ctx.ellipse(pt[0]*r,pt[1]*r,r*.07,r*.11,0,0,6.29);ctx.fill()});
+  /* leafy calyx */
+  ctx.fillStyle="#2f9e44";
+  for(var i=-2;i<=2;i++){ctx.save();ctx.translate(i*r*.3,-r*.82);ctx.rotate(i*.42);
+    ctx.beginPath();ctx.ellipse(0,-r*.2,r*.15,r*.3,0,0,6.29);ctx.fill();ctx.restore()}
+  ctx.strokeStyle="#237a35";ctx.lineWidth=Math.max(1.4,r*.09);ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(0,-r*.9);ctx.quadraticCurveTo(r*.08,-r*1.18,r*.3,-r*1.24);ctx.stroke();
+  ctx.restore();
+}
+function fzDrawBlueberry(ctx,x,y,r,ang){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  var g=ctx.createRadialGradient(-r*.38,-r*.42,r*.1,0,0,r*1.12);
+  g.addColorStop(0,"#7d9bdb");g.addColorStop(.55,"#3d5a99");g.addColorStop(1,"#26386b");
+  ctx.beginPath();ctx.arc(0,0,r,0,6.29);ctx.fillStyle=g;ctx.fill();
+  /* dusty bloom */
+  ctx.beginPath();ctx.ellipse(-r*.3,-r*.34,r*.42,r*.24,-.6,0,6.29);
+  ctx.fillStyle="rgba(205,222,255,.35)";ctx.fill();
+  /* star crown */
+  ctx.save();ctx.translate(r*.12,-r*.18);
+  ctx.beginPath();
+  for(var i=0;i<10;i++){var a=i/10*Math.PI*2-Math.PI/2,rr=i%2?r*.16:r*.34;
+    var px=Math.cos(a)*rr,py=Math.sin(a)*rr;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}
+  ctx.closePath();ctx.fillStyle="#1c2a52";ctx.fill();
+  ctx.beginPath();ctx.arc(0,0,r*.11,0,6.29);ctx.fillStyle="#46598c";ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
+function fzLeaf(ctx,x,y,r,ang){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  ctx.beginPath();ctx.ellipse(r*.4,0,r*.52,r*.22,-.35,0,6.29);
+  ctx.fillStyle="#3d9970";ctx.fill();
+  ctx.strokeStyle="rgba(20,90,55,.55)";ctx.lineWidth=Math.max(1,r*.07);
+  ctx.beginPath();ctx.moveTo(-r*.05,r*.12);ctx.quadraticCurveTo(r*.4,-r*.05,r*.88,-r*.16);ctx.stroke();
+  ctx.restore();
+}
+function fzDrawMango(ctx,x,y,r,ang){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang-.35);
+  var g=ctx.createRadialGradient(-r*.35,-r*.45,r*.1,0,0,r*1.3);
+  g.addColorStop(0,"#ffe9a8");g.addColorStop(.55,"#ffb03d");g.addColorStop(1,"#f07d12");
+  ctx.beginPath();ctx.ellipse(0,0,r*.82,r*1.02,.25,0,6.29);ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();ctx.ellipse(r*.34,r*.3,r*.42,r*.55,.3,0,6.29);
+  ctx.fillStyle="rgba(244,90,90,.38)";ctx.fill(); /* 熟透的红晕 */
+  ctx.beginPath();ctx.ellipse(-r*.34,-r*.44,r*.26,r*.14,-.6,0,6.29);
+  ctx.fillStyle="rgba(255,255,255,.55)";ctx.fill();
+  ctx.restore();fzLeaf(ctx,x+r*.1,y-r*.95,r*.62,ang-.5);
+}
+function fzDrawPeach(ctx,x,y,r,ang){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  var g=ctx.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r*1.2);
+  g.addColorStop(0,"#fff1e2");g.addColorStop(.55,"#ffc2a3");g.addColorStop(1,"#f2785c");
+  ctx.beginPath();
+  ctx.moveTo(0,-r*.78);
+  ctx.bezierCurveTo(-r*.95,-r*1.02,-r*1.08,r*.28,-r*.55,r*.78);
+  ctx.bezierCurveTo(-r*.25,r*1.02,r*.25,r*1.02,r*.55,r*.78);
+  ctx.bezierCurveTo(r*1.08,r*.28,r*.95,-r*1.02,0,-r*.78);
+  ctx.closePath();ctx.fillStyle=g;ctx.fill();
+  ctx.strokeStyle="rgba(214,90,70,.5)";ctx.lineWidth=Math.max(1.2,r*.08);ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(0,-r*.72);ctx.quadraticCurveTo(-r*.22,0,0,r*.86);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(-r*.42,-r*.4,r*.24,r*.13,-.6,0,6.29);
+  ctx.fillStyle="rgba(255,255,255,.55)";ctx.fill();
+  ctx.restore();fzLeaf(ctx,x+r*.16,y-r*.88,r*.6,ang-.4);
+}
+function fzDrawGrapes(ctx,x,y,r,ang,cols){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  ctx.strokeStyle="#6b4a2b";ctx.lineWidth=Math.max(1.6,r*.1);ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(0,-r*.72);ctx.quadraticCurveTo(r*.08,-r*1.05,r*.34,-r*1.14);ctx.stroke();
+  [[-.46,-.34],[0,-.48],[.46,-.34],[-.58,.08],[-.2,-.02],[.2,-.02],[.58,.08],
+   [-.36,.48],[0,.4],[.36,.48],[0,.82]].forEach(function(pt,i){
+    var g=ctx.createRadialGradient(pt[0]*r-r*.12,pt[1]*r-r*.14,r*.05,pt[0]*r,pt[1]*r,r*.46);
+    g.addColorStop(0,cols[0]);g.addColorStop(.6,cols[1]);g.addColorStop(1,cols[2]);
+    ctx.beginPath();ctx.arc(pt[0]*r,pt[1]*r,r*.4,0,6.29);ctx.fillStyle=g;ctx.fill();
+    ctx.beginPath();ctx.arc(pt[0]*r-r*.14,pt[1]*r-r*.16,r*.09,0,6.29);
+    ctx.fillStyle="rgba(255,255,255,.65)";ctx.fill();
+  });
+  ctx.restore();fzLeaf(ctx,x-r*.12,y-r*.92,r*.66,ang+2.6);
+}
+function fzDrawLemon(ctx,x,y,r,ang){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  ctx.beginPath();ctx.arc(0,0,r,0,6.29);ctx.fillStyle="#f5c518";ctx.fill();
+  ctx.beginPath();ctx.arc(0,0,r*.88,0,6.29);ctx.fillStyle="#fff6d8";ctx.fill();
+  for(var i=0;i<8;i++){
+    var a0=i/8*Math.PI*2+.045,a1=(i+1)/8*Math.PI*2-.045;
+    ctx.beginPath();ctx.moveTo(0,0);
+    ctx.arc(0,0,r*.8,a0,a1);ctx.closePath();
+    ctx.fillStyle=i%2?"#ffe873":"#ffdf4d";ctx.fill();
+  }
+  ctx.beginPath();ctx.arc(0,0,r*.13,0,6.29);ctx.fillStyle="#fff6d8";ctx.fill();
+  ctx.beginPath();ctx.ellipse(-r*.36,-r*.44,r*.26,r*.12,-.6,0,6.29);
+  ctx.fillStyle="rgba(255,255,255,.5)";ctx.fill();
+  ctx.restore();fzLeaf(ctx,x+r*.3,y-r*.92,r*.55,ang-.6);
+}
+function fzDrawWatermelon(ctx,x,y,r,ang){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  function half(rr,fill){ctx.beginPath();ctx.arc(0,-r*.32,rr,0,Math.PI);ctx.closePath();
+    ctx.fillStyle=fill;ctx.fill()}
+  half(r*1.12,"#2f9e44");half(r*.98,"#e8f7d8");half(r*.86,"#f43f4e");
+  ctx.fillStyle="rgba(255,150,150,.5)";
+  ctx.beginPath();ctx.ellipse(-r*.34,r*.02,r*.4,r*.16,-.3,0,6.29);ctx.fill();
+  ctx.fillStyle="#33222b";
+  [[-.58,-.02],[-.3,.22],[0,-.06],[.3,.22],[.58,-.02],[-.14,.44],[.16,.44]].forEach(function(pt){
+    ctx.beginPath();ctx.ellipse(pt[0]*r,pt[1]*r,r*.055,r*.09,pt[0]*.5,0,6.29);ctx.fill()});
+  ctx.restore();
+}
+function fzDrawFruit(ctx,kind,x,y,r,ang){
+  if(kind==="strawberry")fzDrawStrawberry(ctx,x,y,r,ang);
+  else if(kind==="blueberry")fzDrawBlueberry(ctx,x,y,r*.92,ang);
+  else if(kind==="mango")fzDrawMango(ctx,x,y,r,ang);
+  else if(kind==="peach")fzDrawPeach(ctx,x,y,r,ang);
+  else if(kind==="grape")fzDrawGrapes(ctx,x,y,r,ang,["#c9a8ff","#8b5cf6","#5b21b6"]);
+  else if(kind==="greengrape")fzDrawGrapes(ctx,x,y,r,ang,["#d9f7c4","#8fd14f","#4a9e2f"]);
+  else if(kind==="lemon")fzDrawLemon(ctx,x,y,r*.95,ang);
+  else if(kind==="watermelon")fzDrawWatermelon(ctx,x,y,r*1.02,ang);
+}
+function fzDrawBall(ctx,b,bag,t){
+  var g=fzBallGeom(b,bag),R=g.r;
+  var s=b.press,jelly=b.jelly;
+  var bobY=Math.sin(t/900+b.bob)*2.2*(1-s);
+  var sx=1+.36*s+jelly*.5,sy=1-.40*s-jelly*.55;
+  ctx.save();ctx.translate(g.x,g.y+bobY+s*R*.18);ctx.scale(sx,sy);
+  /* soft shadow inside the bag */
+  ctx.beginPath();ctx.ellipse(0,R*.92,R*.82,R*.2,0,0,6.29);
+  ctx.fillStyle="rgba(24,10,54,.22)";ctx.fill();
+  var side=fzSide(b.type);
+  var grad=ctx.createRadialGradient(-R*.38,-R*.42,R*.1,0,0,R*1.12);
+  grad.addColorStop(0,side.grad[0]);grad.addColorStop(.45,side.grad[1]);
+  grad.addColorStop(.82,side.grad[2]);grad.addColorStop(1,side.grad[3]);
+  ctx.beginPath();ctx.arc(0,0,R,0,6.29);ctx.fillStyle=grad;ctx.fill();
+  ctx.save();ctx.beginPath();ctx.arc(0,0,R,0,6.29);ctx.clip();
+  /* bubbles trapped inside the ball, rising slowly */
+  b.dots.forEach(function(d){
+    var yy=d.y-((t/2600+d.ph)%0.5)*.35;
+    ctx.beginPath();ctx.arc(d.x*R,yy*R,Math.max(1,d.r*R),0,6.29);
+    ctx.fillStyle=side.dot;ctx.fill();
+  });
+  /* decoration riding on the ball */
+  fzDrawFruit(ctx,side.fruit,R*.36,-R*.31,R*.33,b.iceA);
+  fzDrawFruit(ctx,side.fruit,-R*.43,R*.35,R*.23,-b.iceA*1.35);
+  if(b.type==="b")fzDrawIce(ctx,-R*.38,-R*.46,R*.34,b.iceA*.8);
+  /* tension lightening as you squeeze */
+  if(s>0){ctx.beginPath();ctx.arc(0,0,R,0,6.29);
+    ctx.fillStyle="rgba(255,255,255,"+(s*.16)+")";ctx.fill()}
+  /* gloss */
+  ctx.beginPath();ctx.ellipse(-R*.38,-R*.46,R*.34,R*.17,-.6,0,6.29);
+  ctx.fillStyle="rgba(255,255,255,"+(.5+s*.3)+")";ctx.fill();
+  ctx.beginPath();ctx.ellipse(R*.3,R*.62,R*.42,R*.13,-.25,0,6.29);
+  ctx.fillStyle="rgba(255,255,255,.16)";ctx.fill();
+  ctx.restore();
+  ctx.beginPath();ctx.arc(0,0,R,0,6.29);
+  ctx.strokeStyle=side.stroke;
+  ctx.lineWidth=1.6;ctx.stroke();
+  ctx.restore();
+  /* no progress ring: the ball squashing flat is the feedback */
+}
+function drawFizz(t){
+  if(!fzW||!fzH)return;
+  var ctx=fzCtx,dpr=fzCanvas._dpr||1;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,fzW,fzH);
+  var bag=fzBag();
+  var shX=fzShake>0?Math.sin(t/16)*fzShake*3.5:0;
+  ctx.save();ctx.translate(shX,0);
+  /* bag drop shadow */
+  ctx.save();ctx.translate(0,10);fzBagPath(ctx,bag,0);
+  ctx.fillStyle="rgba(8,4,36,.45)";ctx.fill();ctx.restore();
+  /* ---- inside the bag (clipped) ---- */
+  ctx.save();fzBagPath(ctx,bag,7);ctx.clip();
+  var inner=ctx.createLinearGradient(0,bag.y,0,bag.y+bag.h);
+  inner.addColorStop(0,"rgba(250,246,255,.88)");
+  inner.addColorStop(.55,"rgba(240,240,255,.80)");
+  inner.addColorStop(1,"rgba(232,236,252,.86)");
+  ctx.fillStyle=inner;ctx.fillRect(bag.x,bag.y,bag.w,bag.h);
+  /* 混合色：每摊液体都从自己的原色向整袋混合色平滑过渡，
+     混合度越高两色越接近，混匀时完全一致、看不出分界。
+     smoothstep 让开头和结尾的变色都柔和。 */
+  var mixed=fzMixedPalette();
+  var mixT=mixed?fzMix*fzMix*(3-2*fzMix):0;
+  /* 整袋爆满后，混合色先铺满整个袋子打底（随混合度渐显），
+     边角也一起变成混合色，整袋真正均匀一个颜色 */
+  if(fzDone&&mixed&&mixT>.01){
+    var baseGrad=ctx.createRadialGradient(
+      bag.x+bag.w/2,bag.y+bag.h/2,10,
+      bag.x+bag.w/2,bag.y+bag.h/2,bag.h*.62);
+    baseGrad.addColorStop(0,fzRgba(mixed.stops[0],mixT));
+    baseGrad.addColorStop(.6,fzRgba(mixed.stops[1],mixT));
+    baseGrad.addColorStop(1,fzRgba(mixed.stops[2],mixT));
+    ctx.fillStyle=baseGrad;ctx.fillRect(bag.x,bag.y,bag.w,bag.h);
+  }
+  /* liquid pools */
+  fzPools.forEach(function(p){
+    var dims=fzPoolPath(ctx,p);
+    var spin=p.spin||0,cosS=Math.cos(spin),sinS=Math.sin(spin);
+    var side=fzSide(p.type);
+    var poolCols=side.pool.map(function(c,i){
+      return mixed?fzRgba(fzLerpColor(fzParseColor(c),mixed.stops[i],mixT)):c});
+    var grad=ctx.createRadialGradient(p.x,p.y,4,p.x,p.y,dims.rx);
+    grad.addColorStop(0,poolCols[0]);grad.addColorStop(.6,poolCols[1]);
+    grad.addColorStop(1,poolCols[2]);
+    ctx.fillStyle=grad;ctx.fill();
+    /* foam speckle twinkling on the pool（泡沫色也跟着一起混） */
+    var speckRgb=side.speck.split(",").map(Number);
+    if(mixed)speckRgb=speckRgb.map(function(v,i){
+      return Math.round(v+(mixed.speck[i]-v)*mixT)});
+    p.speck.forEach(function(sp){
+      var tw=.35+.4*Math.abs(Math.sin(t/640+sp.ph));
+      ctx.beginPath();
+      ctx.arc(p.x+(sp.x*cosS-sp.y*sinS)*dims.rx*.94,
+              p.y+(sp.x*sinS+sp.y*cosS)*dims.ry*.94,sp.r,0,6.29);
+      ctx.fillStyle="rgba("+speckRgb.join(",")+","+tw+")";
+      ctx.fill();
+    });
+    /* the ball's fruit / ice floats in its pool, drifting & turning
+       with the stir (fruitOx/fruitOy/rot are pushed by the flow) */
+    var bobY=Math.sin(t/800+p.seed)*2.4;
+    fzDrawFruit(ctx,side.fruit,p.x+dims.rx*(p.fruitOx==null?.22:p.fruitOx),
+      p.y+dims.ry*(p.fruitOy==null?-.2:p.fruitOy)+bobY,
+      Math.min(20,bag.w*.058),
+      p.iceA+(p.rot||0)+Math.sin(t/1400+p.seed)*.25);
+    if(p.type==="b")fzDrawIce(ctx,p.x-dims.rx*.3-(p.fruitOx-.22)*dims.rx*.7,
+      p.y+dims.ry*.24-(p.fruitOy+.2)*dims.ry*.7-bobY,
+      Math.min(28,bag.w*.08),p.iceA+(p.rot||0)*.8);
+  });
+  /* 漩涡纹：搅得越起劲，手指处的水纹转得越明显 */
+  if(fzStirEnergy>.1&&fzPools.length){
+    var dir=fzStirSpin<0?-1:1;
+    [30,52].forEach(function(rr,idx){
+      var a0=dir*t/(idx?340:240)+idx*2.1;
+      ctx.beginPath();ctx.arc(fzStirCx,fzStirCy,rr,a0,a0+dir*3.6);
+      ctx.strokeStyle="rgba(255,255,255,"+(.34*fzStirEnergy)+")";
+      ctx.lineWidth=3.2-idx;ctx.lineCap="round";ctx.stroke();
+    });
+  }
+  /* rising bubbles */
+  fzBubbles.forEach(function(bb){
+    ctx.beginPath();ctx.arc(bb.x,bb.y,bb.r,0,6.29);
+    ctx.fillStyle="rgba(255,255,255,.30)";ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1;ctx.stroke();
+    ctx.beginPath();ctx.arc(bb.x-bb.r*.35,bb.y-bb.r*.35,bb.r*.32,0,6.29);
+    ctx.fillStyle="rgba(255,255,255,.8)";ctx.fill();
+  });
+  /* un-popped balls */
+  fzBalls.forEach(function(b){if(!b.popped)fzDrawBall(ctx,b,bag,t)});
+  /* splash droplets */
+  fzDrops.forEach(function(d){
+    ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,6.29);ctx.fillStyle=d.color;ctx.fill();
+  });
+  /* ---- plastic film over everything ---- */
+  var sheen=ctx.createLinearGradient(bag.x,bag.y,bag.x+bag.w,bag.y+bag.h);
+  sheen.addColorStop(0,"rgba(255,255,255,.20)");sheen.addColorStop(.32,"rgba(255,255,255,.02)");
+  sheen.addColorStop(.55,"rgba(255,255,255,.13)");sheen.addColorStop(.78,"rgba(255,255,255,.02)");
+  sheen.addColorStop(1,"rgba(255,255,255,.16)");
+  ctx.fillStyle=sheen;ctx.fillRect(bag.x,bag.y,bag.w,bag.h);
+  /* crinkle lines */
+  fzCrinkles.forEach(function(c){
+    ctx.beginPath();
+    c.pts.forEach(function(pt,i){
+      var px=bag.x+pt[0]*bag.w,py=bag.y+pt[1]*bag.h;
+      i?ctx.lineTo(px,py):ctx.moveTo(px,py)});
+    ctx.strokeStyle=c.bright?"rgba(255,255,255,.34)":"rgba(255,255,255,.15)";
+    ctx.lineWidth=c.bright?1.8:1.2;ctx.stroke();
+  });
+  /* vacuum wrinkles hugging the edges */
+  ctx.strokeStyle="rgba(255,255,255,.30)";ctx.lineWidth=2;
+  [16,26].forEach(function(inset){fzBagPath(ctx,bag,inset);ctx.stroke()});
+  ctx.restore(); /* unclip */
+  /* sealed edges: ridged heat-seal strips top & bottom */
+  [bag.y+3,bag.y+bag.h-19].forEach(function(sy){
+    ctx.save();fzBagPath(ctx,bag,2);ctx.clip();
+    ctx.fillStyle="rgba(255,255,255,.30)";ctx.fillRect(bag.x,sy,bag.w,16);
+    ctx.strokeStyle="rgba(90,80,150,.28)";ctx.lineWidth=1.4;
+    for(var x=bag.x+8;x<bag.x+bag.w-6;x+=9){
+      ctx.beginPath();ctx.moveTo(x,sy+2);ctx.lineTo(x,sy+14);ctx.stroke()}
+    ctx.restore();
+  });
+  /* outer film edge */
+  fzBagPath(ctx,bag,0);
+  ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=2.4;ctx.stroke();
+  fzBagPath(ctx,bag,4);
+  ctx.strokeStyle="rgba(110,100,180,.35)";ctx.lineWidth=1.4;ctx.stroke();
+  ctx.restore();
+}
+/* ---- fizz input: long-press a ball, or squish the filled bag ---- */
+function fzPoint(e){
+  var r=fzCanvas.getBoundingClientRect();
+  return {x:e.clientX-r.left,y:e.clientY-r.top};
+}
+function fizzDown(e){
+  var p=fzPoint(e),bag=fzBag(),hit=null,best=1e9;
+  fzBalls.forEach(function(b){
+    if(b.popped||b.pressedBy!==null)return;
+    var g=fzBallGeom(b,bag),d=Math.hypot(p.x-g.x,p.y-g.y);
+    if(d<g.r*1.25&&d<best){best=d;hit=b}
+  });
+  if(hit){
+    hit.pressedBy=e.pointerId;hit.tickStage=0;
+    fzPointers[e.pointerId]={ball:hit};
+    sndFizzPress(.15);buzz(8); /* 落指只有挤压摩擦声，汽水声等爆开 */
+  }else{
+    fzPointers[e.pointerId]={bag:true,x:p.x,y:p.y,
+      lx:p.x,ly:p.y,lt:performance.now(),acc:0};
+    if(!fzPools.length)sndFizzPress(.15); /* 还没爆开时按袋子也只是塑料摩擦 */
+    if(fzPools.length){ /* pressing the liquid: gurgle + bubble surge */
+      sndFizzGurgle();buzz(10);
+      var pool=fzPools[fzPools.length-1];
+      for(var i=0;i<12;i++)fzBubbles.push({
+        x:p.x+rnd(-26,26),y:p.y+rnd(-8,18),r:rnd(1.8,4.8),
+        vy:rnd(26,60),ph:rnd(0,6.28),pool:pool});
+    }
+  }
+}
+function fizzMove(e){
+  var rec=fzPointers[e.pointerId];
+  if(rec&&rec.bag){
+    var p=fzPoint(e),now=performance.now();
+    var dtm=Math.max(8,now-(rec.lt||now))/1000;
+    var vx=(p.x-(rec.lx==null?p.x:rec.lx))/dtm;
+    var vy=(p.y-(rec.ly==null?p.y:rec.ly))/dtm;
+    var speed=Math.min(2600,Math.hypot(vx,vy));
+    if(speed>0){var cap=speed/Math.max(1,Math.hypot(vx,vy));vx*=cap;vy*=cap}
+    var dist=Math.hypot(p.x-(rec.lx==null?p.x:rec.lx),
+                        p.y-(rec.ly==null?p.y:rec.ly));
+    if(fzPools.length&&dist>1.5){
+      /* 手指搅液体：颜色融合、漩涡、气泡水果漂移 */
+      fzStirAt(rec.lx==null?p.x:rec.lx,rec.ly==null?p.y:rec.ly,p.x,p.y,vx,vy);
+      /* 沙沙声跟着手速走：搅得越快越响越密 */
+      rec.acc=(rec.acc||0)+dist;
+      if(rec.acc>24){
+        rec.acc=0;
+        var lvl=Math.min(1,speed/1100);
+        fzTail=Math.max(fzTail,.45+lvl*.8);
+        fzGrains(Math.round(10+lvl*22),.13,.14+lvl*.18,1400,6400,0);
+        fzGrains(4,.11,.1+lvl*.08,500,1750,0);
+        if(speed>700&&Math.random()<.5)
+          fzRustle(.34,.24+lvl*.22,1700+lvl*1400,3000+lvl*1200,0);
+        if(speed>520)buzz(4);
+      }
+    }
+    rec.lx=p.x;rec.ly=p.y;rec.lt=now;rec.x=p.x;rec.y=p.y;
+  }
+}
+function fizzUp(e){
+  var rec=fzPointers[e.pointerId];
+  if(!rec)return;
+  delete fzPointers[e.pointerId];
+  if(rec.ball&&!rec.ball.popped){
+    var b=rec.ball;b.pressedBy=null;
+    if(b.press>.12){b.jellyV+=b.press*7;sndFizzRelease();buzz(8)}
+  }else if(rec.bag&&fzStirEnergy>.35){
+    /* 松手：漩涡自己再转一会儿，沙沙声慢慢散掉 */
+    fzTail=Math.max(fzTail,fzStirEnergy*.9);
+    fzGrains(26,.3,.15,1500,6300,0);
+  }
+}
+function releaseAllFizz(){
+  Object.keys(fzPointers).forEach(function(id){
+    var rec=fzPointers[id];
+    if(rec.ball)rec.ball.pressedBy=null;
+  });
+  fzPointers={};fzTail=0;
+  if(fzSand)fzSandDrive(0,0); /* 切走板块沙沙立刻停，不留尾巴 */
+}
+$("fizzAgain").addEventListener("click",function(){
+  audio();resetFizz(true);sndFizzPress(.55);buzz(12); /* 新袋子没爆开：只有塑料袋摩擦声 */
+  floater(fzW/2,fzH*.4,"🧊 "+fzTheme().short+"来啦!",fzTheme().a.floater,22);
+});
+
+/* ---------- pointer: tap + slide-to-pop ---------- */
+var sliding=false,lastHit=null;
+function hitAt(x,y){
+  var el=document.elementFromPoint(x,y);
+  if(!el)return;
+  var bub=el.closest?el.closest(".bub"):null;
+  var moc=el.closest?el.closest(".mochi"):null;
+  var bal=el.closest?el.closest(".balloon"):null;
+  var target=bub||moc||bal;
+  if(!target||target===lastHit)return;
+  lastHit=target;
+  if(bub)popBubble(bub);else if(moc)pokeMochi(moc);else if(bal)popBalloon(bal);
+}
+stage.addEventListener("pointerdown",function(e){
+  audio();
+  if(mode==="squish"&&e.target.closest&&e.target.closest(".chip,.swatch"))return;
+  if(mode==="fizz"&&e.target.closest&&e.target.closest("#fizzAgain"))return;
+  sliding=true;lastHit=null;
+  try{stage.setPointerCapture(e.pointerId)}catch(err){}
+  if(mode==="squish")squishDown(e);
+  else if(mode==="fizz")fizzDown(e);
+  else hitAt(e.clientX,e.clientY);
+  e.preventDefault();
+});
+stage.addEventListener("pointermove",function(e){
+  if(!sliding)return;
+  if(mode==="squish")squishMove(e);
+  else if(mode==="fizz")fizzMove(e);
+  else hitAt(e.clientX,e.clientY);
+  e.preventDefault();
+});
+["pointerup","pointercancel"].forEach(function(ev){
+  stage.addEventListener(ev,function(e){
+    lastHit=null;
+    if(mode==="squish"){
+      squishUp(e);
+      if(Object.keys(sqPointers).length===0)sliding=false;
+    }else if(mode==="fizz"){
+      fizzUp(e);
+      if(Object.keys(fzPointers).length===0)sliding=false;
+    }else sliding=false;
+  });
+});
+stage.addEventListener("contextmenu",function(e){e.preventDefault()});
+
+/* ---------- tabs / buttons ---------- */
+var boards={bubble:$("bubbleBoard"),mochi:$("mochiBoard"),balloon:$("balloonBoard"),squish:$("squishBoard"),fizz:$("fizzBoard")};
+document.querySelectorAll(".tab").forEach(function(tab){
+  tab.addEventListener("click",function(){
+    audio();
+    document.querySelectorAll(".tab").forEach(function(t){t.classList.toggle("on",t===tab)});
+    mode=tab.dataset.mode;
+    Object.keys(boards).forEach(function(k){boards[k].classList.toggle("on",k===mode)});
+    if(mode==="balloon")startBalloons();else stopBalloons();
+    if(mode==="squish")startSquish();else releaseAllSquish();
+    if(mode==="fizz")startFizz();else releaseAllFizz();
+    tone(700,1000,.09,"triangle",.18);buzz(10);
+  });
+});
+$("soundBtn").addEventListener("click",function(){
+  soundOn=!soundOn;
+  this.textContent=soundOn?"🔊":"🔇";
+  if(!soundOn)sandStop();
+  else{audio();
+    if(mode==="squish"&&squishMat==="crispy")sndCrack();
+    else if(mode==="squish"&&squishShape==="bear")sndBearPress(.65);
+    else if(mode==="squish"&&squishShape==="peach")sndSlimePress(.65);
+    else if(mode==="squish"){sandPuff(.16,.1,3400,2100);sandGrains(5,.1,.05,2200,5400)}
+    else sndPop()}
+});
+$("resetBtn").addEventListener("click",function(){
+  score=0;popped=0;combo=0;stress=100;renderStats();
+  buildBubbles();buildMochis();resetSquish();resetFizz();
+  if(mode==="balloon")startBalloons();
+  showBanner("↺ 重新开始","压力回满，戳个痛快！");
+  tone(500,900,.12,"triangle",.2);
+});
+
+/* ---------- go ---------- */
+buildBubbles();buildMochis();renderStats();
+setTimeout(function(){showBanner("👆 戳起来！","点、划、捏，怎么爽怎么来")},350);
+})();
+</script>
+</body>
+</html>
