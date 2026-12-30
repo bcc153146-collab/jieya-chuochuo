@@ -1,0 +1,1811 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>布丁美肤馆 · 美容经营小游戏</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --rose:#e0527e; --rose-dark:#b9335f; --pink:#f7c8d8; --blush:#fff0f4;
+    --mint:#2aa198; --mint-dark:#177e76; --lav:#9b7ed9; --gold:#f0b429;
+    --ink:#472438; --paper:#fffafc; --shadow:0 6px 0 rgba(71,36,56,.18);
+  }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:"Noto Sans SC",system-ui,sans-serif; color:var(--ink);
+    background:
+      radial-gradient(circle at 12% 8%, rgba(247,200,216,.75), transparent 42%),
+      radial-gradient(circle at 88% 92%, rgba(42,161,152,.5), transparent 46%),
+      linear-gradient(160deg,#5c2a44,#8e4468 52%,#2c6e68);
+    min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{ font-family:inherit; cursor:pointer; border:none; min-height:2.25rem; }
+  button:active{ transform:translateY(2px); }
+  button:disabled{ opacity:.45; cursor:not-allowed; }
+  button:disabled:active{ transform:none; }
+  .app{ max-width:1020px; margin:0 auto; padding:10px 10px 18px; }
+
+  /* ---------- HUD ---------- */
+  .hud{
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    background:var(--blush); border:3px solid var(--ink); border-radius:16px;
+    padding:8px 12px; box-shadow:var(--shadow); position:relative; z-index:5;
+  }
+  .hud .logo{ font-family:"ZCOOL KuaiLe",cursive; font-size:1.45rem; color:var(--rose-dark); letter-spacing:1px; white-space:nowrap;}
+  .hud .logo span{ color:var(--mint-dark); }
+  .pill{
+    display:inline-flex; align-items:center; gap:5px; background:#fff; border:2px solid var(--ink);
+    border-radius:999px; padding:3px 12px; font-weight:900; font-size:.95rem; white-space:nowrap;
+  }
+  .pill.money{ color:#8a5a00; background:#fff3cf; }
+  .pill .dot{ width:10px;height:10px;border-radius:50%;background:var(--rose);border:2px solid var(--ink); }
+  .hud .spacer{ flex:1; }
+  .icon-btn{
+    background:#fff; border:2px solid var(--ink); border-radius:12px; font-weight:900;
+    padding:4px 12px; font-size:.92rem; box-shadow:0 3px 0 rgba(0,0,0,.18);
+  }
+  .day-progress{ width:100%; display:flex; align-items:center; gap:8px; font-size:.82rem; font-weight:700; color:#8a5a72;}
+  .day-progress .bar{ flex:1; height:12px; background:#f3dbe6; border:2px solid var(--ink); border-radius:999px; overflow:hidden;}
+  .day-progress .bar i{ display:block; height:100%; background:repeating-linear-gradient(45deg,var(--rose) 0 10px,#f282a7 10px 20px); transition:width .4s; }
+
+  /* ---------- Awning + stage ---------- */
+  .awning{
+    height:34px; margin-top:12px; border:3px solid var(--ink); border-bottom:none;
+    border-radius:18px 18px 0 0;
+    background:repeating-linear-gradient(90deg,var(--rose) 0 46px,#fff0f4 46px 92px);
+  }
+  .stage{
+    border:3px solid var(--ink); border-radius:0 0 18px 18px; overflow:hidden;
+    box-shadow:var(--shadow); position:relative; background:var(--blush);
+    min-height:480px; display:flex; flex-direction:column;
+  }
+  .scene{ flex:1; position:relative; display:flex; flex-direction:column; }
+  .hint{
+    background:var(--ink); color:#ffd9e6; text-align:center; font-weight:700;
+    padding:7px 12px; font-size:.95rem; min-height:38px; display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .hint b{ color:var(--gold); }
+
+  /* ---------- 护理单栏 ---------- */
+  .rail{
+    display:flex; gap:10px; flex-wrap:wrap; padding:12px 12px 6px; min-height:98px; align-items:flex-start;
+    background:linear-gradient(#fbe3ee,#fdf0f5); border-bottom:3px dashed #e5a9c2;
+  }
+  .rail-empty{ color:#b07a94; font-weight:700; padding:22px 6px; font-size:.95rem;}
+  .ticket{
+    background:var(--paper); border:2px solid var(--ink); border-radius:6px 6px 10px 10px;
+    padding:7px 10px 8px; width:196px; text-align:left; position:relative;
+    box-shadow:0 4px 0 rgba(0,0,0,.13); font-size:.82rem; line-height:1.5;
+  }
+  .ticket::before{ content:""; position:absolute; top:-9px; left:50%; transform:translateX(-50%);
+    width:16px;height:16px;border-radius:50%;background:var(--mint);border:2px solid var(--ink);}
+  .ticket.sel{ outline:3px solid var(--gold); outline-offset:1px; background:#fff8dd; }
+  .ticket .t-name{ font-weight:900; font-size:.95rem; display:flex; justify-content:space-between; align-items:center;}
+  .ticket .t-price{ color:var(--rose-dark); font-weight:900; }
+  .ticket .t-steps{ color:#7a4a63; font-weight:700; }
+  .ticket .t-steps .done{ color:var(--mint-dark); text-decoration:line-through; opacity:.75;}
+  .ticket .t-steps .cur{ color:var(--rose-dark); }
+  .ticket .t-wait{ display:block; height:7px; background:#f3dbe6; border:1.5px solid var(--ink); border-radius:99px; overflow:hidden; margin-top:5px;}
+  .ticket .t-wait i{ display:block;height:100%;background:var(--mint); }
+  .ticket .mask-alert{ color:var(--rose-dark); font-weight:900; animation:bob 1s infinite; display:inline-block;}
+  .ticket .masking-tag{
+    display:inline-block; background:var(--mint); color:#fff; border:2px solid var(--ink);
+    border-radius:999px; padding:0 9px; font-weight:900; font-size:.78rem; margin-top:3px;
+  }
+
+  /* ---------- 大厅 ---------- */
+  .lobby{
+    flex:1; position:relative; overflow:hidden;
+    background:
+      radial-gradient(circle at 85% 18%, rgba(255,214,232,.9), transparent 34%),
+      repeating-linear-gradient(0deg, transparent 0 46px, rgba(224,82,126,.10) 46px 48px),
+      repeating-linear-gradient(90deg, transparent 0 46px, rgba(224,82,126,.10) 46px 48px),
+      linear-gradient(#fff5f8,#ffe9f1);
+  }
+  .sign-board{
+    position:absolute; top:14px; left:50%; transform:translateX(-50%);
+    background:#fff; color:var(--rose-dark); border:4px solid var(--rose); border-radius:999px;
+    padding:7px 26px; font-family:"ZCOOL KuaiLe",cursive; font-size:1.2rem; letter-spacing:3px;
+    box-shadow:0 5px 0 rgba(0,0,0,.15), 0 0 22px rgba(224,82,126,.45); white-space:nowrap; z-index:1;
+  }
+  .sign-board small{ display:block; text-align:center; font-family:"Noto Sans SC"; font-size:.66rem; letter-spacing:5px; color:var(--mint-dark); font-weight:900;}
+  .mirror{
+    position:absolute; top:86px; width:74px; height:104px; border:5px solid var(--gold); border-radius:50%;
+    background:linear-gradient(140deg,#e8fbff 20%,#bfe9f2 45%,#e8fbff 70%); opacity:.9; z-index:0;
+  }
+  .mirror.l{ left:26px; } .mirror.r{ right:26px; }
+  .plant{ position:absolute; bottom:64px; z-index:1; font-size:0; }
+  .plant .pot{ width:44px; height:36px; background:linear-gradient(#e0527e,#b9335f); border:3px solid var(--ink);
+    border-radius:6px 6px 16px 16px; margin:0 auto; }
+  .plant .leaf{ position:absolute; bottom:30px; left:50%; width:16px; height:52px; background:#3fa34d;
+    border:2.5px solid #256b31; border-radius:50% 50% 50% 50%/70% 70% 30% 30%; transform-origin:bottom center; }
+  .plant.l{ left:20px; } .plant.r{ right:20px; }
+  .floor{
+    position:absolute; left:0; right:0; bottom:0; height:66px;
+    background:repeating-conic-gradient(#f2c4d6 0% 25%, #fff5f8 0% 50%) 0 0/52px 52px;
+    border-top:4px solid var(--ink); opacity:.95;
+  }
+  .sofa{
+    position:absolute; left:50%; transform:translateX(-50%); bottom:44px; width:min(620px,88%); height:34px; z-index:1;
+    background:linear-gradient(#f282a7,#e0527e); border:3.5px solid var(--ink); border-radius:20px 20px 8px 8px;
+  }
+  .customers{
+    position:relative; z-index:2; flex:1; display:flex; align-items:flex-end; justify-content:center;
+    gap:clamp(6px,3vw,36px); padding:104px 10px 70px;
+  }
+  .cust{
+    background:none; width:min(200px,31vw); padding:0; position:relative; text-align:center;
+    animation:walkin .55s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes walkin{ from{ transform:translateX(-46px); opacity:0;} to{ transform:none; opacity:1;} }
+  .bubble{
+    background:#fff; border:2.5px solid var(--ink); border-radius:14px; padding:6px 9px;
+    font-weight:900; font-size:.88rem; position:relative; margin:0 auto 8px; width:fit-content; max-width:100%;
+    box-shadow:0 3px 0 rgba(0,0,0,.13); animation:bob 1.6s ease-in-out infinite;
+  }
+  .bubble::after{ content:""; position:absolute; left:50%; bottom:-9px; transform:translateX(-50%) rotate(45deg);
+    width:13px;height:13px;background:#fff;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);}
+  .bubble.doing{ background:#e2f4f1; color:var(--mint-dark); animation:none; }
+  .bubble.done{ background:#fff3cf; color:#8a5a00; }
+  @keyframes bob{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-4px);} }
+  .person{ position:relative; width:104px; height:150px; margin:0 auto; }
+  .p-head{
+    position:absolute; top:16px; left:50%; transform:translateX(-50%);
+    width:64px; height:64px; border-radius:50%; border:3px solid var(--ink); z-index:2;
+  }
+  .p-hair{ position:absolute; top:-4px; left:50%; transform:translateX(-50%); width:68px; height:34px;
+    border-radius:40px 40px 8px 8px; border:3px solid var(--ink); z-index:3; }
+  .p-hair.bun::before{ content:""; position:absolute; top:-15px; left:50%; transform:translateX(-50%);
+    width:24px;height:24px;border-radius:50%;background:inherit;border:3px solid var(--ink);}
+  .p-hair.long{ height:78px; border-radius:36px 36px 22px 22px; z-index:1; top:-2px;}
+  .p-eye{ position:absolute; top:30px; width:7px; height:10px; border-radius:50%; background:var(--ink); z-index:4;}
+  .p-eye.l{ left:17px;} .p-eye.r{ right:17px;}
+  .p-mouth{ position:absolute; top:44px; left:50%; transform:translateX(-50%); width:20px; height:11px;
+    border:3px solid var(--ink); border-top:none; border-left-color:transparent; border-right-color:transparent;
+    border-radius:0 0 20px 20px; z-index:4; }
+  .p-mouth.flat{ height:0; border-radius:0; border-bottom-width:3px; top:49px;}
+  .p-mouth.sad{ border-radius:20px 20px 0 0; border-bottom:none; border-top:3px solid var(--ink);
+    border-left-color:transparent; border-right-color:transparent; top:48px;}
+  .p-cheek{ position:absolute; top:42px; width:13px; height:8px; border-radius:50%; background:rgba(240,110,150,.55); z-index:3;}
+  .p-cheek.l{ left:6px;} .p-cheek.r{ right:6px;}
+  .p-pimple{ position:absolute; width:8px; height:8px; border-radius:50%; background:#e63e2c; border:1.5px solid #a9261d; z-index:4;}
+  .p-body{ position:absolute; bottom:0; left:50%; transform:translateX(-50%); width:92px; height:76px;
+    border:3px solid var(--ink); border-radius:34px 34px 10px 10px; z-index:1; overflow:hidden;}
+  .p-body::after{ content:""; position:absolute; left:50%; top:0; transform:translateX(-50%);
+    width:26px; height:14px; background:var(--blush); border:3px solid var(--ink); border-top:none; border-radius:0 0 16px 16px;}
+  .cust .c-name{ font-weight:900; margin-top:4px; font-size:.95rem; text-shadow:0 1px 0 #fff;}
+  .cust .c-skin{ font-size:.78rem; font-weight:900; color:var(--rose-dark); }
+  .patience{ height:11px; background:#fff; border:2px solid var(--ink); border-radius:99px; overflow:hidden; margin:4px 8px 0;}
+  .patience i{ display:block; height:100%; background:var(--mint); transition:width .25s linear; }
+  .patience i.low{ background:var(--rose); }
+  .lobby-empty{ text-align:center; font-weight:900; color:#b07a94; font-size:1.05rem; padding-bottom:96px; }
+  .boss{ position:absolute; right:14px; bottom:70px; z-index:4; text-align:center; pointer-events:none; }
+  .boss .dog{ position:relative; width:74px; height:74px; margin:0 auto; }
+  .boss .ear{ position:absolute; top:22px; width:20px; height:38px; background:#8a5a2b; border:3px solid var(--ink); border-radius:12px; z-index:1;}
+  .boss .ear.l{ left:-4px; transform:rotate(10deg);} .boss .ear.r{ right:-4px; transform:rotate(-10deg);}
+  .boss .face{ position:absolute; inset:8px 6px 0; width:auto; height:auto; margin:0; overflow:visible; box-shadow:none; background:#ffd94d; border:3px solid var(--ink); border-radius:50%; z-index:2;}
+  .boss .band{ position:absolute; top:2px; left:50%; transform:translateX(-50%) rotate(-6deg); width:58px; height:17px; z-index:3;
+    background:repeating-linear-gradient(90deg,#f282a7 0 10px,#fff 10px 20px); border:3px solid var(--ink); border-radius:99px;}
+  .boss .band::after{ content:""; position:absolute; right:-9px; top:-9px; width:18px; height:18px; border-radius:50%;
+    background:var(--rose); border:2.5px solid var(--ink);}
+  .boss .eye{ position:absolute; top:32px; width:6px; height:9px; border-radius:50%; background:var(--ink); z-index:4;}
+  .boss .eye.l{ left:22px;} .boss .eye.r{ right:22px;}
+  .boss .nose{ position:absolute; top:42px; left:50%; transform:translateX(-50%); width:13px; height:9px; border-radius:50%; background:#5d3410; z-index:4;}
+  .boss .tag{ font-weight:900; font-size:.78rem; background:#fff; border:2px solid var(--ink); border-radius:99px; padding:1px 9px; margin-top:2px; display:inline-block;}
+
+  /* ---------- 护理台 ---------- */
+  .treat-scene{
+    flex:1; padding:14px; display:grid; grid-template-columns:1fr; gap:14px;
+    background:
+      radial-gradient(circle at 18% 12%, rgba(255,255,255,.85), transparent 36%),
+      linear-gradient(#fff5f8,#ffe3ee);
+  }
+  @media (min-width:760px){ .treat-scene{ grid-template-columns:360px 1fr; } }
+  .face-card{
+    background:#fffafc; border:3px solid var(--ink); border-radius:20px; padding:12px;
+    display:flex; flex-direction:column; align-items:center; box-shadow:0 5px 0 rgba(0,0,0,.1);
+  }
+  .face-card h3{ margin:0; font-family:"ZCOOL KuaiLe"; font-size:1.25rem; color:var(--rose-dark); letter-spacing:1px;}
+  .face-card .now-step{ font-weight:900; color:var(--mint-dark); margin:2px 0 8px; font-size:.95rem; min-height:1.3em;}
+  .bed{
+    position:relative; width:min(300px,80vw); padding:16px 0 8px; border-radius:26px;
+    background:linear-gradient(#cdeee9,#a9ddd6); border:3px solid var(--mint-dark);
+  }
+  .pillow{
+    position:absolute; top:8px; left:50%; transform:translateX(-50%); width:78%; height:52px;
+    background:#fff; border:3px solid #d8c9d4; border-radius:26px;
+  }
+  .face{
+    position:relative; width:196px; height:238px; margin:6px auto 0;
+    border-radius:48% 48% 50% 50%/42% 42% 58% 58%;
+    border:3.5px solid var(--ink); overflow:hidden; z-index:1;
+    box-shadow:inset 0 -14px 24px rgba(0,0,0,.08);
+    touch-action:none;
+  }
+  .face .hair-top{
+    position:absolute; top:-16px; left:50%; transform:translateX(-50%); width:112%; height:66px;
+    border-radius:50%; border:3.5px solid var(--ink); z-index:5;
+  }
+  .face .band{
+    position:absolute; top:26px; left:50%; transform:translateX(-50%); width:96%; height:26px; z-index:6;
+    background:repeating-linear-gradient(90deg,#f282a7 0 14px,#fff 14px 28px);
+    border:3px solid var(--ink); border-radius:99px;
+  }
+  .face .brow{ position:absolute; top:92px; width:34px; height:12px; z-index:4;
+    border:4px solid rgba(71,36,56,.75); border-bottom:none; border-left-color:transparent; border-right-color:transparent;
+    border-radius:20px 20px 0 0; }
+  .face .brow.l{ left:34px;} .face .brow.r{ right:34px;}
+  .face .eye-closed{ position:absolute; top:112px; width:36px; height:16px; z-index:4;
+    border:4px solid var(--ink); border-top:none; border-left-color:transparent; border-right-color:transparent;
+    border-radius:0 0 24px 24px; }
+  .face .eye-closed.l{ left:33px;} .face .eye-closed.r{ right:33px;}
+  .face .nose{ position:absolute; top:132px; left:50%; transform:translateX(-50%); width:22px; height:30px; z-index:3;
+    border:3.5px solid rgba(71,36,56,.55); border-top:none; border-left-color:transparent; border-right-color:transparent;
+    border-radius:0 0 16px 16px; }
+  .face .mouth{ position:absolute; top:184px; left:50%; transform:translateX(-50%); width:42px; height:20px; z-index:4;
+    background:#e86a92; border:3px solid var(--ink); border-radius:8px 8px 26px 26px; }
+  .face .cheek{ position:absolute; top:152px; width:36px; height:20px; border-radius:50%; z-index:2;
+    background:radial-gradient(ellipse, rgba(242,130,167,.65), transparent 70%); }
+  .face .cheek.l{ left:14px;} .face .cheek.r{ right:14px;}
+  .face .glow{ position:absolute; inset:0; z-index:2; pointer-events:none;
+    background:radial-gradient(circle at 32% 34%, rgba(255,255,255,.75), transparent 34%),
+               radial-gradient(circle at 72% 62%, rgba(255,255,255,.5), transparent 30%); }
+  .mask-layer{
+    position:absolute; inset:34px 10px 8px; z-index:7; border-radius:48% 48% 50% 50%/42% 42% 58% 58%;
+    border:3px solid rgba(71,36,56,.5);
+    -webkit-mask-image:
+      radial-gradient(ellipse 30px 15px at 28% 42%, transparent 96%, #000 100%),
+      radial-gradient(ellipse 30px 15px at 72% 42%, transparent 96%, #000 100%),
+      radial-gradient(ellipse 30px 13px at 50% 79%, transparent 96%, #000 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      radial-gradient(ellipse 30px 15px at 28% 42%, transparent 96%, #000 100%),
+      radial-gradient(ellipse 30px 15px at 72% 42%, transparent 96%, #000 100%),
+      radial-gradient(ellipse 30px 13px at 50% 79%, transparent 96%, #000 100%);
+    mask-composite: intersect;
+    animation:maskin .45s ease;
+  }
+  @keyframes maskin{ from{ transform:translateY(-24px); opacity:0;} to{ transform:none; opacity:1;} }
+  .spot{
+    position:absolute; z-index:9; transform:translate(-50%,-50%);
+    background:transparent; padding:0; display:flex; align-items:center; justify-content:center;
+  }
+  /* 按下时别被全局 button:active 的下移冲掉居中定位，否则手指松开时已不在按钮上，点击会丢 */
+  .spot:active{ transform:translate(-50%,-50%); }
+  .foam-canvas{
+    position:absolute; inset:0; width:100%; height:100%; z-index:8;
+    touch-action:none; cursor:pointer; -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none;
+  }
+  .foam-canvas.foam-in{ animation:foamin .4s ease; }
+  @keyframes foamin{ from{ opacity:0; transform:translateY(-10px);} to{ opacity:1; transform:none;} }
+  .foam-progress{ width:100%; max-width:300px; margin-top:8px; }
+  .foam-track{ height:16px; background:#f3dbe6; border:2.5px solid var(--ink); border-radius:99px; overflow:hidden; }
+  .foam-track i{ display:block; height:100%; width:0; background:linear-gradient(90deg,#7cc6e8,#2aa198); transition:width .12s linear; }
+  .foam-label{ text-align:center; font-weight:900; margin-top:4px; font-size:.92rem; color:var(--mint-dark); }
+  .rinse-btn{
+    width:100%; margin-top:8px; border:3px solid var(--ink); border-radius:14px; padding:9px 10px;
+    font-family:"ZCOOL KuaiLe"; font-size:1.12rem; letter-spacing:2px; color:#fff;
+    background:var(--mint); box-shadow:0 4px 0 rgba(0,0,0,.2);
+  }
+  .spot .dot-black{
+    width:13px; height:13px; border-radius:50%; display:block; background:#3a2a20;
+    border:2px solid rgba(0,0,0,.35); box-shadow:0 0 0 5px rgba(224,82,126,.18);
+  }
+  .spot .dot-pimple{
+    width:19px; height:19px; border-radius:50%; display:block;
+    background:radial-gradient(circle at 38% 32%, #ffb3a0, #e63e2c 62%, #b92c1c);
+    border:2.5px solid #a9261d; box-shadow:0 0 0 5px rgba(230,62,44,.16);
+  }
+  @keyframes pulse-dot{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.22);} }
+  .spot .dot-serum{
+    width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(circle, rgba(255,243,180,.95), rgba(240,180,41,.25) 70%, transparent);
+    color:#c98a04; font-size:1.25rem; font-weight:900;
+  }
+  .spot.pop{ animation:popout .3s forwards; }
+  @keyframes popout{ to{ transform:translate(-50%,-50%) scale(1.7); opacity:0; } }
+  .face-note{ font-weight:700; color:#b07a94; font-size:.88rem; margin-top:9px; text-align:center; min-height:1.25em;}
+  .mask-timer{ width:100%; max-width:300px; margin-top:8px; }
+  .mask-track{ position:relative; height:18px; background:#f3dbe6; border:2.5px solid var(--ink); border-radius:99px; overflow:hidden;}
+  .mask-track .gold-zone{ position:absolute; top:0; bottom:0; background:rgba(240,180,41,.55); }
+  .mask-track .fill{ position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg,var(--mint),#57c7bd); }
+  .mask-label{ text-align:center; font-weight:900; margin-top:4px; font-size:.92rem;}
+  .mask-label.gold{ color:#b97e04; animation:bob 1s infinite; }
+  .mask-label.over{ color:var(--rose-dark); animation:bob .7s infinite; }
+
+  /* ---------- 去黑头：鼻子特写板块 ---------- */
+  .nose-panel{
+    position:relative; width:min(320px,84vw); aspect-ratio:320/340;
+    border:3.5px solid var(--ink); border-radius:26px; overflow:hidden;
+    touch-action:none; cursor:none; -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none;
+    box-shadow:inset 0 -16px 28px rgba(0,0,0,.10), 0 5px 0 rgba(0,0,0,.12);
+    animation:maskin .4s ease;
+  }
+  .nose-panel .nose-art{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .nose-tag{
+    position:absolute; top:10px; left:10px; z-index:15; pointer-events:none;
+    background:#fff; border:2.5px solid var(--ink); border-radius:999px;
+    padding:2px 12px; font-weight:900; font-size:.82rem; color:var(--rose-dark);
+    box-shadow:0 3px 0 rgba(0,0,0,.15);
+  }
+  .nose-panel .spot{ cursor:none; }
+  .nose-panel .dot-black{
+    width:21px; height:21px; border-width:2.5px;
+    background:radial-gradient(circle at 36% 30%, #6b4a33, #2c1c11 68%);
+    box-shadow:0 0 0 7px rgba(224,82,126,.20);
+    animation:pulse-dot 1.3s ease-in-out infinite;
+  }
+  .nose-panel.dim .spot{ opacity:.45; }
+  .nose-panel.dim .dot-black{ animation:none; }
+  .pore-done{
+    position:absolute; z-index:8; width:9px; height:9px; border-radius:50%;
+    background:rgba(160,90,60,.38); transform:translate(-50%,-50%); pointer-events:none;
+  }
+  .spot.extracting{ pointer-events:none; }
+  .spot.extracting .dot-black{ animation:dotshrink .43s ease forwards; }
+  @keyframes dotshrink{ to{ transform:scale(.15); opacity:.25; } }
+  .plug{
+    position:absolute; left:50%; top:50%; z-index:12; width:11px; height:17px;
+    background:linear-gradient(#f7d774,#c98a2b); border:2px solid #8a5a00;
+    border-radius:50% 50% 42% 42%/62% 62% 38% 38%;
+    transform:translate(-50%,-50%); pointer-events:none;
+    animation:plugout .43s ease forwards;
+  }
+  @keyframes plugout{
+    0%{ transform:translate(-50%,-50%) scale(.6); opacity:1; }
+    55%{ transform:translate(-50%,-190%) rotate(14deg) scale(1.05); opacity:1; }
+    100%{ transform:translate(-50%,-260%) rotate(24deg) scale(.9); opacity:0; }
+  }
+  .tweezer{
+    position:absolute; z-index:20; width:96px; height:96px; pointer-events:none;
+    transform:translate(-17%,-92%);
+    filter:drop-shadow(2px 4px 3px rgba(71,36,56,.35));
+  }
+  .tweezer.flip{ transform:translate(-83%,-92%) scaleX(-1); }
+  .tweezer svg{ display:block; width:100%; height:100%; overflow:visible; }
+  .tweezer .tw-a,.tweezer .tw-b{ transform-box:view-box; }
+  .tweezer .tw-a{ transform-origin:78px 12px; }
+  .tweezer .tw-b{ transform-origin:86px 22px; }
+  .tweezer.pinch svg{ animation:twdip .3s ease; }
+  .tweezer.pinch .tw-a{ animation:pinch-a .3s ease; }
+  .tweezer.pinch .tw-b{ animation:pinch-b .3s ease; }
+  @keyframes twdip{ 40%{ transform:translateY(4px); } }
+  @keyframes pinch-a{ 40%{ transform:rotate(3.5deg); } }
+  @keyframes pinch-b{ 40%{ transform:rotate(-5deg); } }
+  .nose-tip{
+    background:#fff; border:3px solid var(--ink); border-radius:18px; padding:14px 16px;
+    font-weight:700; line-height:1.7; box-shadow:0 5px 0 rgba(0,0,0,.1);
+  }
+  .nose-tip b{ color:var(--rose-dark); }
+
+  .tool-zone{ display:flex; flex-direction:column; gap:12px; }
+  .course-card{ background:#fff; border:3px solid var(--ink); border-radius:18px; padding:12px 16px; box-shadow:0 5px 0 rgba(0,0,0,.1);}
+  .course-card h4{ margin:0 0 8px; font-family:"ZCOOL KuaiLe"; font-size:1.12rem; color:var(--mint-dark); letter-spacing:1px;}
+  .course-steps{ display:flex; flex-wrap:wrap; gap:8px; }
+  .cstep{
+    display:inline-flex; align-items:center; gap:6px; border:2.5px solid var(--ink); border-radius:999px;
+    padding:5px 13px; font-weight:900; font-size:.92rem; background:#fdf0f5; color:#a06a85;
+  }
+  .cstep .n{ width:21px;height:21px;border-radius:50%;background:#e5c3d4;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;border:2px solid var(--ink);}
+  .cstep.cur{ background:var(--gold); color:var(--ink); animation:bob 1.4s infinite;}
+  .cstep.cur .n{ background:var(--rose); }
+  .cstep.done{ background:#e2f4f1; color:var(--mint-dark); }
+  .cstep.done .n{ background:var(--mint); }
+  .tool-title{ font-family:"ZCOOL KuaiLe"; font-size:1.18rem; color:var(--rose-dark); letter-spacing:1px; }
+  .tool-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .tool-grid.two{ grid-template-columns:repeat(2,1fr); }
+  .tool-grid.four{ grid-template-columns:repeat(2,1fr); }
+  @media (min-width:760px){ .tool-grid.four{ grid-template-columns:repeat(4,1fr);} }
+  .tool-btn{
+    background:#fff; border:3px solid var(--ink); border-radius:16px; padding:11px 4px 9px;
+    font-weight:900; font-size:1rem; box-shadow:0 4px 0 rgba(0,0,0,.16);
+    display:flex; flex-direction:column; align-items:center; gap:6px; min-height:84px; justify-content:center;
+  }
+  .tool-btn:hover:not(:disabled){ background:#fff8dd; }
+  .tool-btn.on{ background:var(--gold); outline:3px solid var(--rose); outline-offset:1px;}
+  .tool-btn small{ font-size:.72rem; color:#b07a94; font-weight:700; line-height:1.35; padding:0 4px;}
+  .tool-btn .ic{ width:40px; height:34px; position:relative; }
+  .ic-foam{ border-radius:50%; background:radial-gradient(circle at 30% 30%,#fff 0 22%,#bfe9f7 55%,#7cc6e8); border:2.5px solid #4a96c8;}
+  .ic-foam::after{ content:""; position:absolute; right:-8px; top:-9px; width:17px; height:17px; border-radius:50%;
+    background:radial-gradient(circle at 32% 28%,#fff 0 25%,#bfe9f7); border:2px solid #4a96c8;}
+  .ic-nose{ width:26px !important; height:34px; border:3px solid var(--ink); border-top:none;
+    border-left-color:transparent; border-right-color:transparent; border-radius:0 0 16px 16px; }
+  .ic-nose::after{ content:""; position:absolute; left:50%; bottom:4px; transform:translateX(-50%);
+    width:7px;height:7px;border-radius:50%;background:#3a2a20; box-shadow:-9px 2px 0 #3a2a20, 9px 2px 0 #3a2a20;}
+  .ic-pimple{ border-radius:50%; background:radial-gradient(circle at 38% 32%,#ffb3a0,#e63e2c 65%); border:2.5px solid #a9261d; width:30px !important; height:30px;}
+  .ic-jar{ width:42px !important; height:34px; border:3px solid var(--ink); border-radius:9px 9px 13px 13px; }
+  .ic-jar::after{ content:""; position:absolute; top:-9px; left:-3px; right:-3px; height:10px; background:#fff; border:3px solid var(--ink); border-radius:6px;}
+  .ic-drop{ width:24px !important; height:34px; background:linear-gradient(#ffe9a8,#f0b429);
+    border:2.5px solid #b97e04; border-radius:50% 50% 55% 55%/68% 68% 34% 34%; }
+  .ic-ice{ width:42px !important; height:30px; background:linear-gradient(140deg,#e8fbff,#a9dcf2); border:3px solid #4a96c8; border-radius:10px; }
+  .big-act{
+    width:100%; border:3px solid var(--ink); border-radius:16px; padding:14px 10px;
+    font-family:"ZCOOL KuaiLe"; font-size:1.3rem; letter-spacing:2px; box-shadow:0 5px 0 rgba(0,0,0,.2);
+    background:var(--rose); color:#fff;
+  }
+  .big-act.mint{ background:var(--mint); }
+  .big-act.ready{ animation:pulse 1s infinite; }
+  @keyframes pulse{ 0%,100%{ box-shadow:0 5px 0 rgba(0,0,0,.2), 0 0 0 0 rgba(224,82,126,.55);} 50%{ box-shadow:0 5px 0 rgba(0,0,0,.2), 0 0 0 11px rgba(224,82,126,0);} }
+  .empty-treat{
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+    text-align:center; padding:40px 20px; font-weight:900; color:#b07a94; font-size:1.08rem;
+    background:linear-gradient(#fff5f8,#ffe3ee);
+  }
+  .shake{ animation:shake .4s; }
+  @keyframes shake{ 0%,100%{transform:none;} 25%{transform:translateX(-7px);} 75%{transform:translateX(7px);} }
+
+  /* ---------- 站点切换 ---------- */
+  .tabs{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:12px;
+    position:sticky; bottom:calc(8px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); z-index:6;
+  }
+  .tab{
+    border:3px solid var(--ink); border-radius:18px; padding:12px 6px; background:var(--blush);
+    font-family:"ZCOOL KuaiLe"; font-size:1.2rem; letter-spacing:1px; color:var(--ink);
+    box-shadow:0 5px 0 rgba(0,0,0,.25); position:relative;
+  }
+  .tab small{ display:block; font-family:"Noto Sans SC"; font-size:.72rem; font-weight:700; color:#b07a94; letter-spacing:0;}
+  .tab.on{ background:var(--gold); }
+  .tab .badge{
+    position:absolute; top:-9px; right:-6px; background:var(--rose); color:#fff; border:2.5px solid var(--ink);
+    min-width:27px; height:27px; border-radius:99px; font-family:"Noto Sans SC"; font-weight:900; font-size:.85rem;
+    display:flex; align-items:center; justify-content:center; padding:0 6px;
+  }
+
+  /* ---------- 弹窗 ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(45,18,32,.62); z-index:50;
+    display:flex; align-items:center; justify-content:center; padding:16px;
+    padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  .modal{
+    background:var(--blush); border:4px solid var(--ink); border-radius:24px; max-width:540px; width:100%;
+    padding:24px 22px; text-align:center; box-shadow:0 10px 0 rgba(0,0,0,.3);
+    max-height:92vh; overflow-y:auto; position:relative;
+    animation:pop .35s cubic-bezier(.2,1.5,.4,1);
+  }
+  @keyframes pop{ from{ transform:scale(.85); opacity:0;} to{ transform:none; opacity:1;} }
+  .modal h1{ font-family:"ZCOOL KuaiLe"; font-size:2.3rem; margin:4px 0 2px; color:var(--rose-dark); letter-spacing:2px;}
+  .modal h2{ font-family:"ZCOOL KuaiLe"; font-size:1.7rem; margin:2px 0 8px; color:var(--rose-dark); letter-spacing:1px;}
+  .modal p{ line-height:1.65; font-weight:500; }
+  .steps{ display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin:16px 0; }
+  .step{ background:#fff; border:2.5px solid var(--ink); border-radius:16px; padding:12px 6px; font-weight:900; font-size:.92rem;}
+  .step .n{ display:inline-flex; width:30px;height:30px;border-radius:50%;background:var(--mint);color:#fff;
+    align-items:center;justify-content:center;border:2.5px solid var(--ink); margin-bottom:6px; font-size:1rem;}
+  .step small{ display:block; font-weight:700; color:#b07a94; margin-top:3px; font-size:.76rem; line-height:1.4;}
+  .big-btn{
+    background:var(--rose); color:#fff; border:3px solid var(--ink); border-radius:999px;
+    font-family:"ZCOOL KuaiLe"; font-size:1.45rem; letter-spacing:3px; padding:12px 44px;
+    box-shadow:0 6px 0 rgba(0,0,0,.3); margin-top:8px;
+  }
+  .ghost-btn{ background:#fff; border:3px solid var(--ink); border-radius:999px; font-weight:900; padding:10px 26px; font-size:1rem; box-shadow:0 4px 0 rgba(0,0,0,.2); margin:8px 4px 0;}
+  .stars{ font-size:2.5rem; letter-spacing:6px; color:#e5c3d4; line-height:1.2;}
+  .stars .lit{ color:var(--gold); text-shadow:0 2px 0 #b97e04; }
+  .score-rows{ text-align:left; margin:14px auto; max-width:360px; }
+  .score-row{ display:flex; align-items:center; gap:10px; margin:7px 0; font-weight:900; font-size:.95rem;}
+  .score-row .lab{ width:80px; }
+  .score-row .bar{ flex:1; height:15px; background:#f3dbe6; border:2px solid var(--ink); border-radius:99px; overflow:hidden;}
+  .score-row .bar i{ display:block; height:100%; background:var(--mint); }
+  .earn{ font-size:1.2rem; font-weight:900; }
+  .earn b{ color:#8a5a00; font-size:1.55rem; }
+  .shop-item{
+    display:flex; align-items:center; gap:12px; background:#fff; border:2.5px solid var(--ink);
+    border-radius:16px; padding:12px; margin:10px 0; text-align:left;
+  }
+  .shop-item .info{ flex:1; }
+  .shop-item .info b{ font-size:1.02rem; }
+  .shop-item .info small{ display:block; color:#b07a94; font-weight:700; margin-top:2px; line-height:1.45;}
+  .shop-item .lv{ color:#b97e04; letter-spacing:2px; font-size:.9rem;}
+  .buy-btn{ background:var(--gold); border:2.5px solid var(--ink); border-radius:999px; font-weight:900; padding:9px 16px; box-shadow:0 3px 0 rgba(0,0,0,.25); white-space:nowrap;}
+  .toast{
+    position:fixed; left:50%; bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translateX(-50%); background:var(--ink); color:#ffd9e6; font-weight:900;
+    padding:11px 22px; border-radius:999px; border:2.5px solid var(--gold); z-index:60;
+    box-shadow:0 6px 16px rgba(0,0,0,.35); max-width:92vw; text-align:center; animation:pop .3s;
+  }
+  .sparkle{ position:absolute; top:-6px; color:var(--gold); font-size:1.1rem; pointer-events:none; animation:fall 1.6s ease-in forwards; }
+  @keyframes fall{ to{ transform:translateY(340px) rotate(300deg); opacity:0; } }
+  .face-scale{ height:238px; }
+  .face{ transform-origin:top center; }
+  @media (max-width:560px){
+    .stage{ min-height:0; }
+    .hud{ padding:7px 9px; gap:6px; }
+    .hud .logo{ font-size:1.08rem; }
+    .pill{ padding:2px 9px; font-size:.86rem; }
+    .pill.served-pill{ display:none; }
+    .icon-btn{ padding:3px 9px; font-size:.85rem; }
+    .awning{ height:24px; margin-top:9px; }
+    .rail{ min-height:0; padding:11px 10px 5px; }
+    .rail-empty{ padding:8px 4px; }
+    .ticket{ width:calc(50% - 6px); min-width:152px; padding:6px 9px; }
+    .customers{ padding-top:96px; }
+    .person{ transform:scale(.88); transform-origin:bottom center; }
+    .boss,.mirror,.plant{ display:none; }
+    .sign-board{ font-size:1rem; padding:6px 16px; }
+    .treat-scene{ padding:10px; gap:10px; }
+    .face-card{ padding:9px; }
+    .face-card h3{ font-size:1.1rem; }
+    .face-card .now-step{ margin-bottom:4px; font-size:.9rem; }
+    .bed{ width:226px; padding:8px 0 2px; }
+    .face-scale{ height:168px; }
+    .face{ transform:scale(.70); }
+    .face-note{ margin-top:4px; font-size:.84rem; }
+    .course-card{ display:none; }
+    .course-card h4{ margin-bottom:6px; font-size:1rem; }
+    .cstep{ padding:3px 10px; font-size:.86rem; }
+    .tool-zone{ gap:9px; }
+    .tool-title{ font-size:1.05rem; }
+    .tool-btn{ min-height:64px; padding:6px 2px 5px; font-size:.94rem; gap:3px; }
+    .tool-btn .ic{ transform:scale(.8); margin:-3px 0; }
+    .hint{ min-height:34px; font-size:.88rem; padding:6px 10px; }
+    .tabs{ gap:7px; }
+    .tab{ font-size:.92rem; padding:9px 1px; letter-spacing:0; }
+    .tab small{ font-size:.6rem; }
+    .tweezer{ width:84px; height:84px; }
+    .modal{ padding:16px 14px; }
+    .modal h1{ font-size:1.85rem; }
+    .modal p{ margin:8px 0; }
+    .steps{ grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; }
+    .step{ padding:9px 6px; font-size:.88rem; }
+    .step .n{ width:25px; height:25px; margin-bottom:4px; font-size:.9rem; }
+    .big-btn{ font-size:1.3rem; padding:10px 38px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div id="overlay-root"></div>
+<div id="toast-root"></div>
+
+<script>
+(function(){
+"use strict";
+/* ================= 数据 ================= */
+var STEPS = {
+  cleanse:  {name:"洗脸",   station:"clean"},
+  blackhead:{name:"去黑头", station:"blackhead"},
+  acne:     {name:"去痘痘", station:"clean"},
+  mask:     {name:"敷面膜", station:"care"},
+  serum:    {name:"涂精华", station:"care"},
+  ice:      {name:"冰敷舒缓", station:"care"}
+};
+var MASKS = {
+  hydrating:{name:"补水面膜", color:"linear-gradient(160deg,rgba(150,220,250,.92),rgba(90,180,235,.92))", jar:"#7cc6e8", desc:"干皮救星"},
+  whitening:{name:"美白面膜", color:"linear-gradient(160deg,rgba(255,252,245,.95),rgba(245,230,205,.95))", jar:"#f5e6cd", desc:"提亮肤色"},
+  soothing: {name:"舒缓面膜", color:"linear-gradient(160deg,rgba(190,240,205,.92),rgba(120,215,160,.92))", jar:"#8fd8a8", desc:"芦荟镇定"},
+  oil:      {name:"控油面膜", color:"linear-gradient(160deg,rgba(225,205,180,.95),rgba(195,170,140,.95))", jar:"#cbb28c", desc:"泥膜清洁"}
+};
+var SKIN_TYPES = ["干皮","油皮","敏感肌","痘痘肌","混油皮","暗沉肌"];
+var NAMES = ["小美","静静","朵朵","小琳","阿May","米粒","小鱼","团团","阿哲","大壮","阿强","老王","小胖","阿杰","大海","老李"];
+var SKINS = ["#ffd9b3","#f7c08a","#e8a06a","#c97e4e","#ffe3c2"];
+var HAIRS = ["#3a2418","#6b3a1a","#1c1c1c","#b5522a","#e8b93c","#d63a2f","#9b7ed9","#2aa198"];
+var SHIRTS = ["#e0527e","#2aa198","#f0b429","#5b7fd6","#e86aa8","#9b7ed9","#3fa34d","#ef7d1a"];
+var PRAISE = ["皮肤都在发光！","哇，脸滑溜溜的！","太舒服了，下次还来！","黑头痘痘全没了！"];
+var OKWORDS = ["还不错，挺舒服","嗯，皮肤好多了","可以可以","下次再来试试"];
+var BADWORDS = ["这顺序不太对吧……","面膜敷太久了啦","勉强还行吧","唉，将就了"];
+
+/* ================= 状态 ================= */
+var uid = 1;
+var G = null;
+function freshState(){
+  return {
+    started:false, overlay:"start",
+    day:1, wallet:0, dayEarn:0, served:0, lost:0, scores:[],
+    spawned:0, totalToday:5, spawnCd:0,
+    station:"lobby", customers:[], selectedId:null,
+    upgrades:{chair:0, device:0, aroma:0},
+    sound:true, result:null
+  };
+}
+G = freshState();
+function patienceMax(){ return Math.max(78, 118 - (G.day-1)*5) * (1 + G.upgrades.chair*0.15); }
+function maskZone(){ return G.upgrades.device>0 ? [52,90] : [62,84]; }
+function rand(a,b){ return a + Math.random()*(b-a); }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+/* ================= 音效 ================= */
+var AC = null;
+function audio(){
+  if(!G.sound) return null;
+  try{
+    if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended") AC.resume();
+    return AC;
+  }catch(e){ return null; }
+}
+function beep(freq, dur, type, vol, delay){
+  var ac = audio(); if(!ac) return;
+  var t = ac.currentTime + (delay||0);
+  var o = ac.createOscillator(), g = ac.createGain();
+  o.type = type||"sine"; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol||0.12, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+}
+var SFX = {
+  click:function(){ beep(660,0.07,"triangle",0.08); },
+  order:function(){ beep(880,0.1,"triangle",0.1); beep(1174,0.14,"triangle",0.1,0.09); },
+  pop:function(n){ beep(520+(n||0)*60,0.09,"sine",0.13); beep(1040+(n||0)*80,0.07,"sine",0.06,0.03); },
+  splash:function(){ beep(420,0.16,"sine",0.1); beep(640,0.16,"sine",0.08,0.08); beep(840,0.18,"sine",0.07,0.16); },
+  ding:function(){ beep(1318,0.35,"sine",0.13); beep(1760,0.4,"sine",0.09,0.12); },
+  cash:function(){ beep(988,0.09,"square",0.045); beep(1319,0.09,"square",0.045,0.08); beep(1568,0.18,"square",0.045,0.16); },
+  sad:function(){ beep(330,0.25,"sine",0.1); beep(262,0.35,"sine",0.1,0.2); },
+  error:function(){ beep(220,0.15,"square",0.055); }
+};
+
+/* ================= 客人 / 护理流程 ================= */
+function makeCourse(){
+  var steps = [{type:"cleanse"}];
+  if(G.day===1){
+    steps.push({type: Math.random()<0.5 ? "blackhead" : "acne"});
+  } else {
+    if(Math.random()<0.85) steps.push({type:"blackhead"});
+    if(Math.random()<0.85) steps.push({type:"acne"});
+    if(steps.length===1) steps.push({type:"blackhead"});
+  }
+  steps.push({type:"mask", mask:pick(Object.keys(MASKS))});
+  if(G.day>=2 && Math.random()<0.75) steps.push({type:"serum"});
+  if(G.day>=3 && Math.random()<0.55) steps.push({type:"ice"});
+  return steps;
+}
+function coursePrice(course){
+  return 68 + course.length*36;
+}
+function jitterPts(presets, amt){
+  var a = amt===undefined ? 2.5 : amt;
+  return presets.map(function(p){
+    return {x:p[0]+rand(-a,a), y:p[1]+rand(-a,a), done:false};
+  });
+}
+function spawnCustomer(){
+  if(G.spawned >= G.totalToday) return;
+  var used = G.customers.map(function(c){return c.name;});
+  var name = pick(NAMES.filter(function(n){ return used.indexOf(n)<0; })) || pick(NAMES);
+  var course = makeCourse();
+  G.customers.push({
+    id: uid++, name:name, skinType:pick(SKIN_TYPES), course:course,
+    price: coursePrice(course), ordered:false, stepIdx:0,
+    patience: patienceMax(), patienceMax: patienceMax(),
+    skin:pick(SKINS), hair:pick(HAIRS), shirt:pick(SHIRTS),
+    hairStyle: pick(["cap","bun","long","cap"]),
+    activeTool:null, cleanseStarted:false, mistakes:0,
+    foamCells:null, foamDone:false,
+    maskApplied:false, maskProgress:0, maskScore:null, maskAlerted:false,
+    iceLeft:4,
+    spots:{
+      /* 黑头坐标是鼻子特写板块里的百分比（鼻头+鼻翼） */
+      blackheads: jitterPts([[50,44],[35,52],[65,52],[50,60],[27,64],[73,64],[38,69],[62,69]], 1),
+      pimples: jitterPts([[30,38],[70,36],[24,62],[76,64],[50,84]]),
+      serumPts: jitterPts([[28,58],[72,58],[50,36]])
+    }
+  });
+  G.spawned++;
+}
+function customerById(id){ return G.customers.find(function(c){ return c.id===id; }) || null; }
+function tickets(){ return G.customers.filter(function(c){ return c.ordered; }); }
+/* 正在敷面膜的客人（面膜已经敷上、还没揭）。面膜保养里只显示她一位，
+   不再把其他客人一起摆出来，免得认错人；万一同时有两位，显示进度最靠前的那位 */
+function isMasking(c){
+  var s = currentStep(c);
+  return !!(c.ordered && s && s.type==="mask" && c.maskApplied);
+}
+function maskingCustomer(){
+  var list = tickets().filter(isMasking);
+  if(!list.length) return null;
+  list.sort(function(a,b){ return b.maskProgress - a.maskProgress; });
+  return list[0];
+}
+function selectedCustomer(){ return G.selectedId ? customerById(G.selectedId) : null; }
+function currentStep(c){ return c && c.stepIdx < c.course.length ? c.course[c.stepIdx] : null; }
+function stepLabel(s){
+  return s.type==="mask" ? MASKS[s.mask].name : STEPS[s.type].name;
+}
+function courseText(c){
+  return c.course.map(stepLabel).join(" → ");
+}
+
+/* ================= 渲染 ================= */
+var app = document.getElementById("app");
+var overlayRoot = document.getElementById("overlay-root");
+var toastRoot = document.getElementById("toast-root");
+var toastTimer = null;
+function toast(msg){
+  toastRoot.innerHTML = '<div class="toast">'+msg+'</div>';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastRoot.innerHTML=""; }, 2500);
+}
+
+function render(){
+  /* 面膜保养只显示正在敷面膜的那一位客人：脸和护理单都对准她，
+     其他客人不在这个台子露面，免得两个一起显示认错 */
+  if(G.station==="care"){
+    var mc = maskingCustomer();
+    if(mc) G.selectedId = mc.id;
+  }
+  var done = G.served + G.lost;
+  var pct = G.totalToday ? Math.round(done/G.totalToday*100) : 0;
+  var waiting = G.customers.filter(function(c){return !c.ordered;}).length;
+  var cleanReady = tickets().filter(function(c){
+    var s = currentStep(c); return s && STEPS[s.type].station==="clean";
+  }).length;
+  var blackheadReady = tickets().filter(function(c){
+    var s = currentStep(c); return s && s.type==="blackhead";
+  }).length;
+  var careAlert = tickets().filter(function(c){
+    var s = currentStep(c);
+    if(!s) return true;
+    if(STEPS[s.type].station!=="care") return false;
+    if(s.type==="mask" && c.maskApplied){
+      var z = maskZone();
+      return c.maskProgress>=z[0];
+    }
+    return true;
+  }).length;
+
+  var html = "";
+  html += '<div class="hud">'
+    + '<div class="logo">布丁<span>美肤馆</span></div>'
+    + '<span class="pill"><span class="dot"></span>第 '+G.day+' 天</span>'
+    + '<span class="pill money">¥ '+G.wallet+'</span>'
+    + '<span class="pill served-pill">已接待 '+G.served+' 位</span>'
+    + '<div class="spacer"></div>'
+    + '<button class="icon-btn" data-act="shop">商店升级</button>'
+    + '<button class="icon-btn" data-act="sound">'+(G.sound?"音效开":"音效关")+'</button>'
+    + '<button class="icon-btn" data-act="pause">暂停</button>'
+    + '<div class="day-progress"><span>今日进度 '+done+'/'+G.totalToday+'</span>'
+    + '<div class="bar"><i style="width:'+pct+'%"></i></div>'
+    + '<span>今日收入 ¥'+G.dayEarn+'</span></div>'
+    + '</div>';
+
+  html += '<div class="awning"></div><div class="stage">';
+  html += renderRail();
+  if(G.station==="lobby") html += renderLobby();
+  else html += renderTreat(G.station);
+  html += '<div class="hint">'+hintText()+'</div>';
+  html += '</div>';
+
+  html += '<div class="tabs">'
+    + tabBtn("lobby","① 接待","点客人做咨询", waiting)
+    + tabBtn("clean","② 清洁护理","洗脸 · 去痘痘", cleanReady)
+    + tabBtn("blackhead","③ 去黑头","放大鼻子夹黑头", blackheadReady)
+    + tabBtn("care","④ 面膜保养","敷面膜 · 精华", careAlert)
+    + '</div>';
+  app.innerHTML = html;
+  renderOverlay();
+  initFoam();
+  initNose();
+}
+function tabBtn(key,label,sub,badge){
+  return '<button class="tab'+(G.station===key?" on":"")+'" data-act="station" data-station="'+key+'">'
+    + label + '<small>'+sub+'</small>'
+    + (badge>0 ? '<span class="badge">'+badge+'</span>' : '')
+    + '</button>';
+}
+function stationLabel(st){
+  return st==="clean" ? "② 清洁护理"
+    : st==="blackhead" ? "③ 去黑头"
+    : "④ 面膜保养";
+}
+function hintText(){
+  if(!G.started) return "点 <b>开始营业</b>，迎接第一位客人！";
+  var sel = selectedCustomer();
+  if(G.station==="lobby"){
+    var w = G.customers.filter(function(c){return !c.ordered;}).length;
+    if(w>0) return "有客人等着咨询，<b>点一下她</b>定护理流程";
+    if(tickets().length) return "护理单定好了，去 <b>② 清洁护理</b> 开始吧";
+    return "等下一位客人进门……";
+  }
+  if(!sel) return "先在上方 <b>点一张护理单</b>，选要护理的客人";
+  var s = currentStep(sel);
+  if(!s) return esc(sel.name)+" 护理完成，点 <b>结账送客</b> 收钱啦";
+  var needStation = STEPS[s.type].station;
+  if(needStation!==G.station){
+    return "下一步是 <b>"+stepLabel(s)+"</b>，去 <b>"+stationLabel(needStation)+"</b>";
+  }
+  switch(s.type){
+    case "cleanse":
+      return sel.cleanseStarted ? "用手指在脸上 <b>来回涂抹</b>擦掉泡沫，擦得差不多点 <b>用水冲干净</b>"
+        : "先点 <b>洁面泡沫</b> 工具，给 "+esc(sel.name)+" 洗脸";
+    case "blackhead": {
+      var left = sel.spots.blackheads.filter(function(p){ return !p.done; }).length;
+      return "鼻子放大啦，手指点到哪镊子跟到哪，点 <b>黑点</b> 夹出来，还剩 "+left+" 个";
+    }
+    case "acne":
+      return sel.activeTool==="acne" ? "点脸上的 <b>红痘痘</b>，轻轻处理掉"
+        : "点 <b>去痘痘</b> 工具，再点脸上的痘痘";
+    case "mask":
+      if(!sel.maskApplied) return "客人要 <b>"+MASKS[s.mask].name+"</b>，点对的那一罐敷上";
+      var z = maskZone();
+      if(sel.maskProgress<z[0]) return "面膜敷着呢，进度到 <b>金色区</b> 再揭，效果最好";
+      if(sel.maskProgress<=z[1]) return "就是现在！点 <b>揭下面膜</b>";
+      return "敷太久啦，快点 <b>揭下面膜</b>！";
+    case "serum":
+      return sel.activeTool==="serum" ? "点脸上的 <b>✦ 光点</b> 把精华涂匀"
+        : "点 <b>精华滴管</b> 工具，再点脸上的光点";
+    case "ice":
+      return "点 <b>冰敷包</b> 给皮肤降降温，还差 "+sel.iceLeft+" 下";
+  }
+  return "";
+}
+
+function renderRail(){
+  var ts = tickets();
+  var html = '<div class="rail">';
+  if(G.station==="care"){
+    /* 面膜保养的护理单栏只留一位：正在敷面膜的她；
+       没人敷面膜时才留当前选中的客人，方便给她敷上 */
+    var mc = maskingCustomer();
+    var sel = selectedCustomer();
+    ts = mc ? [mc] : (sel && sel.ordered ? [sel] : []);
+  }
+  if(ts.length===0){
+    html += '<div class="rail-empty">'
+      + (G.station==="care" && tickets().length
+          ? '面膜保养只显示正在敷面膜的客人 · 先去 ① 接待点一位客人'
+          : '护理单栏 · 咨询后护理单会钉在这里，点单子可以切换正在护理的客人')
+      + '</div>';
+  } else {
+    ts.forEach(function(c){
+      var wpct = Math.max(0, c.patience/c.patienceMax*100);
+      var stepsHtml = c.course.map(function(s,i){
+        var cls = i<c.stepIdx ? "done" : i===c.stepIdx ? "cur" : "";
+        return '<span class="'+cls+'">'+(i<c.stepIdx?"✓":"")+stepLabel(s)+'</span>';
+      }).join(" → ");
+      var s = currentStep(c);
+      var alert = "";
+      if(isMasking(c)){
+        alert = '<br><span class="masking-tag">正在敷面膜</span>'
+          + (c.maskProgress>=maskZone()[0] ? ' <span class="mask-alert">面膜该揭了！</span>' : '');
+      }
+      html += '<button class="ticket'+(G.selectedId===c.id?" sel":"")+'" data-act="ticket" data-id="'+c.id+'">'
+        + '<span class="t-name">'+esc(c.name)+' · '+esc(c.skinType)+'<span class="t-price">¥'+c.price+'</span></span>'
+        + '<span class="t-steps">'+stepsHtml+alert+'</span>'
+        /* 接待区不显示等待条，进护理台后才在护理单上显示耐心 */
+        + (G.station==="lobby" ? ''
+          : '<span class="t-wait"><i data-wait="'+c.id+'" style="width:'+wpct+'%;background:'+(wpct<28?"#e0527e":"#2aa198")+'"></i></span>')
+        + '</button>';
+    });
+  }
+  html += '</div>';
+  return html;
+}
+
+function personHTML(c){
+  var ratio = c.patience/c.patienceMax;
+  var mouth = ratio>0.45 ? "" : (ratio>0.22 ? "flat" : "sad");
+  var hairCls = c.hairStyle==="bun" ? "bun" : c.hairStyle==="long" ? "long" : "";
+  var hasAcne = c.course.some(function(s){return s.type==="acne";}) &&
+    c.stepIdx <= c.course.findIndex(function(s){return s.type==="acne";});
+  return '<div class="person">'
+    + '<div class="p-body" style="background:'+c.shirt+'"></div>'
+    + '<div class="p-head" style="background:'+c.skin+'">'
+    +   '<div class="p-hair '+hairCls+'" style="background:'+c.hair+'"></div>'
+    +   '<div class="p-eye l"></div><div class="p-eye r"></div>'
+    +   '<div class="p-cheek l"></div><div class="p-cheek r"></div>'
+    +   (hasAcne ? '<div class="p-pimple" style="left:10px;top:36px"></div><div class="p-pimple" style="right:12px;top:26px"></div>' : '')
+    +   '<div class="p-mouth '+mouth+'" data-mouth="'+c.id+'"></div>'
+    + '</div></div>';
+}
+function plantHTML(cls){
+  var leaves = "";
+  [-32,-12,10,30].forEach(function(r){
+    leaves += '<span class="leaf" style="transform:translateX(-50%) rotate('+r+'deg)"></span>';
+  });
+  return '<div class="plant '+cls+'">'+leaves+'<div class="pot"></div></div>';
+}
+function renderLobby(){
+  var html = '<div class="scene"><div class="lobby">'
+    + '<div class="sign-board">布丁美肤馆<small>洗 脸 · 面 膜 · 去 黑 头</small></div>'
+    + '<div class="mirror l"></div><div class="mirror r"></div>'
+    + plantHTML("l") + plantHTML("r")
+    + '<div class="customers">';
+  if(G.customers.length===0){
+    html += '<div class="lobby-empty">'+(G.spawned>=G.totalToday ? "今天的客人接待完啦！" : "客人马上就来，稍等一下……")+'</div>';
+  }
+  G.customers.forEach(function(c){
+    var s = currentStep(c);
+    var bubble = !c.ordered ? '<div class="bubble">点我咨询！</div>'
+      : !s ? '<div class="bubble done">做完啦，等结账</div>'
+      : isMasking(c) ? '<div class="bubble doing">正在敷面膜</div>'
+      : '<div class="bubble doing">护理中 · '+stepLabel(s)+'</div>';
+    html += '<button class="cust" data-act="customer" data-id="'+c.id+'" aria-label="客人 '+esc(c.name)+'">'
+      + bubble + personHTML(c)
+      + '<div class="c-name">'+esc(c.name)+'</div>'
+      + '<div class="c-skin">'+esc(c.skinType)+'</div>'
+      /* 接待区不显示等待条 */
+      + '</button>';
+  });
+  html += '</div>'
+    + '<div class="boss"><div class="dog"><div class="ear l"></div><div class="ear r"></div>'
+    + '<div class="face"></div><div class="band"></div><div class="eye l"></div><div class="eye r"></div><div class="nose"></div></div>'
+    + '<span class="tag">店长布丁</span></div>'
+    + '<div class="sofa"></div><div class="floor"></div>'
+    + '</div></div>';
+  return html;
+}
+
+/* ---------- 护理台渲染 ---------- */
+function faceHTML(c, station){
+  var s = currentStep(c);
+  var here = s && STEPS[s.type].station===station;
+  var html = '<div class="bed"><div class="pillow"></div><div class="face-scale">'
+    + '<div class="face" style="background:'+c.skin+'">'
+    + '<div class="hair-top" style="background:'+c.hair+'"></div>'
+    + '<div class="band"></div>'
+    + (c.stepIdx>=2 || !s ? '<div class="glow"></div>' : '')
+    + '<div class="brow l"></div><div class="brow r"></div>'
+    + '<div class="eye-closed l"></div><div class="eye-closed r"></div>'
+    + '<div class="cheek l"></div><div class="cheek r"></div>'
+    + '<div class="nose"></div><div class="mouth"></div>';
+
+  if(s && s.type==="mask" && c.maskApplied){
+    html += '<div class="mask-layer" style="background:'+MASKS[s.mask].color+'"></div>';
+  }
+  if(here && s.type==="cleanse" && c.cleanseStarted){
+    html += '<canvas class="foam-canvas'+(foamProgress(c)>0?"":" foam-in")+'" data-foam="1" width="196" height="238" aria-label="用手指在脸上涂抹，把泡沫擦掉"></canvas>';
+  }
+  if(here && s.type==="acne"){
+    c.spots.pimples.forEach(function(p,i){
+      if(!p.done) html += spotBtn("pimple", i, p, '<span class="dot-pimple"></span>', 52);
+    });
+  }
+  if(here && s.type==="serum"){
+    c.spots.serumPts.forEach(function(p,i){
+      if(!p.done) html += spotBtn("serum", i, p, '<span class="dot-serum">✦</span>', 54);
+    });
+  }
+  html += '</div></div></div>';
+  return html;
+}
+function spotBtn(kind, idx, p, inner, size){
+  return '<button class="spot" data-act="spot" data-kind="'+kind+'" data-idx="'+idx+'" '
+    + 'style="left:'+p.x+'%;top:'+p.y+'%;width:'+size+'px;height:'+size+'px" aria-label="点这里护理">'
+    + inner + '</button>';
+}
+
+/* ---------- 去黑头板块：鼻子特写 + 跟手的镊子 ---------- */
+var tweezerPos = {x:64, y:52, flip:false};
+var TWEEZER_SVG = '<svg viewBox="0 0 96 96" aria-hidden="true">'
+  + '<path class="tw-a" d="M66 4 L80 10 L22 80 L13 85 Z" fill="#c7d1db" stroke="#472438" stroke-width="3" stroke-linejoin="round"/>'
+  + '<path class="tw-b" d="M82 16 L94 26 L28 90 L18 91 Z" fill="#eef3f7" stroke="#472438" stroke-width="3" stroke-linejoin="round"/>'
+  + '<path d="M60 20 L72 26 M54 30 L66 36" stroke="rgba(71,36,56,.4)" stroke-width="2.5" stroke-linecap="round"/>'
+  + '<circle cx="79" cy="13" r="9" fill="#f0b429" stroke="#472438" stroke-width="3"/>'
+  + '<circle cx="79" cy="13" r="3" fill="#472438"/>'
+  + '</svg>';
+function noseHTML(c){
+  var s = currentStep(c);
+  var here = !!(s && s.type==="blackhead");
+  var bIdx = c.course.findIndex(function(st){ return st.type==="blackhead"; });
+  var showDots = bIdx>=0 && c.stepIdx<=bIdx;
+  var dots = "";
+  if(showDots){
+    c.spots.blackheads.forEach(function(p,i){
+      dots += p.done
+        ? '<span class="pore-done" style="left:'+p.x+'%;top:'+p.y+'%"></span>'
+        : spotBtn("blackhead", i, p, '<span class="dot-black"></span>', 50);
+    });
+  }
+  var art = '<svg class="nose-art" viewBox="0 0 320 340" aria-hidden="true">'
+    + '<ellipse cx="46" cy="214" rx="46" ry="28" fill="rgba(242,130,167,.32)"/>'
+    + '<ellipse cx="274" cy="214" rx="46" ry="28" fill="rgba(242,130,167,.32)"/>'
+    + '<path d="M34 58 C52 46 80 46 98 58" fill="none" stroke="rgba(71,36,56,.65)" stroke-width="6" stroke-linecap="round"/>'
+    + '<path d="M222 58 C240 46 268 46 286 58" fill="none" stroke="rgba(71,36,56,.65)" stroke-width="6" stroke-linecap="round"/>'
+    + '<path d="M38 84 C54 98 78 98 94 84" fill="none" stroke="#472438" stroke-width="6" stroke-linecap="round"/>'
+    + '<path d="M226 84 C242 98 266 98 282 84" fill="none" stroke="#472438" stroke-width="6" stroke-linecap="round"/>'
+    + '<path d="M127 16 C123 88 117 140 97 194" fill="none" stroke="rgba(71,36,56,.45)" stroke-width="5" stroke-linecap="round"/>'
+    + '<path d="M193 16 C197 88 203 140 223 194" fill="none" stroke="rgba(71,36,56,.45)" stroke-width="5" stroke-linecap="round"/>'
+    + '<path d="M84 196 C70 232 84 262 118 266 C138 268 148 258 160 258 C172 258 182 268 202 266 C236 262 250 232 236 196 C224 164 196 148 160 148 C124 148 96 164 84 196 Z"'
+    + ' fill="rgba(255,255,255,.20)" stroke="rgba(71,36,56,.55)" stroke-width="5" stroke-linejoin="round"/>'
+    + '<ellipse cx="136" cy="182" rx="30" ry="15" transform="rotate(-18 136 182)" fill="rgba(255,255,255,.45)"/>'
+    + '<path d="M96 238 C108 254 132 256 144 244" fill="none" stroke="rgba(71,36,56,.55)" stroke-width="5" stroke-linecap="round"/>'
+    + '<path d="M224 238 C212 254 188 256 176 244" fill="none" stroke="rgba(71,36,56,.55)" stroke-width="5" stroke-linecap="round"/>'
+    + '<ellipse cx="122" cy="246" rx="15" ry="9" transform="rotate(-16 122 246)" fill="rgba(107,58,42,.8)"/>'
+    + '<ellipse cx="198" cy="246" rx="15" ry="9" transform="rotate(16 198 246)" fill="rgba(107,58,42,.8)"/>'
+    + '<g fill="rgba(120,70,40,.32)">'
+    + '<circle cx="112" cy="168" r="3"/><circle cx="208" cy="168" r="3"/>'
+    + '<circle cx="146" cy="196" r="3"/><circle cx="176" cy="200" r="3"/>'
+    + '<circle cx="104" cy="226" r="3"/><circle cx="216" cy="226" r="3"/>'
+    + '<circle cx="160" cy="228" r="3"/></g>'
+    + '<path d="M116 312 C138 328 182 328 204 312" fill="none" stroke="#e86a92" stroke-width="7" stroke-linecap="round"/>'
+    + '</svg>';
+  return '<div class="nose-panel'+(here?"":" dim")+'" data-nose="1" '
+    + 'style="background:linear-gradient(165deg,'+c.skin+','+c.skin+')" '
+    + 'aria-label="鼻子特写，用镊子点黑头夹出来">'
+    + art
+    + '<span class="nose-tag">鼻子特写 ×3</span>'
+    + dots
+    + '<div class="tweezer'+(tweezerPos.flip?" flip":"")+'" data-tweezer="1" '
+    + 'style="left:'+tweezerPos.x+'%;top:'+tweezerPos.y+'%">'+TWEEZER_SVG+'</div>'
+    + '</div>';
+}
+function noseNote(c){
+  var bIdx = c.course.findIndex(function(st){ return st.type==="blackhead"; });
+  if(bIdx<0) return "这位客人不用去黑头，鼻子干干净净";
+  if(c.stepIdx>bIdx) return "黑头已经夹干净啦，毛孔都在呼吸";
+  var s = currentStep(c);
+  return "还没轮到去黑头，先做："+(s?stepLabel(s):"");
+}
+function initNose(){
+  var panel = document.querySelector("[data-nose]");
+  if(!panel) return;
+  var tw = panel.querySelector("[data-tweezer]");
+  if(!tw) return;
+  var pinchTimer = null;
+  function moveTo(clientX, clientY){
+    var r = panel.getBoundingClientRect();
+    if(!r.width || !r.height) return;
+    var x = Math.max(0, Math.min(100, (clientX-r.left)/r.width*100));
+    var y = Math.max(0, Math.min(100, (clientY-r.top)/r.height*100));
+    tweezerPos.x = x; tweezerPos.y = y;
+    tweezerPos.flip = x>68;
+    tw.style.left = x+"%"; tw.style.top = y+"%";
+    if(tweezerPos.flip) tw.classList.add("flip"); else tw.classList.remove("flip");
+  }
+  function pinch(){
+    tw.classList.remove("pinch");
+    void tw.offsetWidth;
+    tw.classList.add("pinch");
+    clearTimeout(pinchTimer);
+    pinchTimer = setTimeout(function(){ tw.classList.remove("pinch"); }, 320);
+  }
+  /* 不 preventDefault：会把黑头按钮的 click 一起吞掉；防滚动靠 CSS touch-action:none */
+  panel.addEventListener("touchstart", function(e){
+    var t = e.changedTouches[0];
+    if(t){ moveTo(t.clientX, t.clientY); pinch(); }
+  }, {passive:true});
+  panel.addEventListener("touchmove", function(e){
+    var t = e.changedTouches[0];
+    if(t) moveTo(t.clientX, t.clientY);
+  }, {passive:true});
+  panel.addEventListener("pointerdown", function(e){
+    moveTo(e.clientX, e.clientY); pinch();
+  });
+  panel.addEventListener("pointermove", function(e){
+    moveTo(e.clientX, e.clientY);
+  });
+  panel.addEventListener("mousedown", function(e){
+    moveTo(e.clientX, e.clientY); pinch();
+  });
+  panel.addEventListener("mousemove", function(e){
+    moveTo(e.clientX, e.clientY);
+  });
+}
+/* ---------- 洗脸：整层泡沫平涂，用手涂抹擦掉 ---------- */
+var FOAM_W = 196, FOAM_H = 238, FOAM_BRUSH = 42;
+var FOAM_COLS = 20, FOAM_ROWS = 24, FOAM_TARGET = 0.68;
+var foamActive = false, pendingRender = false;
+function foamCellInside(col, row){
+  var x = (col+0.5)*FOAM_W/FOAM_COLS, y = (row+0.5)*FOAM_H/FOAM_ROWS;
+  if(y < 56) return false;
+  var dx = (x-98)/93, dy = (y-146)/97;
+  return dx*dx + dy*dy <= 1;
+}
+var FOAM_TOTAL = (function(){
+  var n = 0;
+  for(var r=0;r<FOAM_ROWS;r++) for(var col=0;col<FOAM_COLS;col++) if(foamCellInside(col,r)) n++;
+  return n;
+})();
+function foamProgress(c){
+  if(!c.foamCells) return 0;
+  var n = 0;
+  for(var i=0;i<c.foamCells.length;i++) if(c.foamCells[i]) n++;
+  return n/FOAM_TOTAL;
+}
+function markFoam(c, x, y){
+  if(!c.foamCells) c.foamCells = new Array(FOAM_COLS*FOAM_ROWS).fill(false);
+  var cw = FOAM_W/FOAM_COLS, ch = FOAM_H/FOAM_ROWS;
+  var c0 = Math.max(0, Math.floor((x-FOAM_BRUSH)/cw)), c1 = Math.min(FOAM_COLS-1, Math.floor((x+FOAM_BRUSH)/cw));
+  var r0 = Math.max(0, Math.floor((y-FOAM_BRUSH)/ch)), r1 = Math.min(FOAM_ROWS-1, Math.floor((y+FOAM_BRUSH)/ch));
+  for(var r=r0;r<=r1;r++){
+    for(var col=c0;col<=c1;col++){
+      if(c.foamCells[r*FOAM_COLS+col] || !foamCellInside(col,r)) continue;
+      var cx = (col+0.5)*cw, cy = (r+0.5)*ch;
+      if((cx-x)*(cx-x) + (cy-y)*(cy-y) <= FOAM_BRUSH*FOAM_BRUSH) c.foamCells[r*FOAM_COLS+col] = true;
+    }
+  }
+}
+function foamEllipsePath(ctx){
+  /* 不用 ctx.ellipse（老 webview 可能不支持，一抛错整步就卡死），用缩放的圆代替 */
+  ctx.save();
+  ctx.translate(98,146); ctx.scale(93/97,1);
+  ctx.beginPath(); ctx.arc(0,0,97,0,Math.PI*2);
+  ctx.restore();
+}
+function drawFoam(ctx){
+  var seed = 987654321;
+  function rnd(){ seed = (seed*1103515245 + 12345) % 2147483648; return seed/2147483648; }
+  ctx.save();
+  foamEllipsePath(ctx); ctx.clip();
+  ctx.beginPath(); ctx.rect(0,52,FOAM_W,FOAM_H-52); ctx.clip();
+  var g = ctx.createLinearGradient(0,52,0,FOAM_H);
+  g.addColorStop(0,"#ffffff"); g.addColorStop(0.55,"#eaf7ff"); g.addColorStop(1,"#c9ecfa");
+  ctx.fillStyle = g; ctx.fillRect(0,52,FOAM_W,FOAM_H-52);
+  for(var i=0;i<190;i++){
+    var x = rnd()*FOAM_W, y = 52 + rnd()*(FOAM_H-52), r = 3 + rnd()*12;
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle = "rgba(255,255,255,"+(0.35+rnd()*0.45).toFixed(2)+")"; ctx.fill();
+    ctx.strokeStyle = "rgba(110,185,228,0.45)"; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x-r*0.32,y-r*0.32,Math.max(1.2,r*0.24),0,Math.PI*2);
+    ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fill();
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0,52,FOAM_W,FOAM_H-52); ctx.clip();
+  foamEllipsePath(ctx);
+  ctx.strokeStyle = "rgba(110,185,228,0.55)"; ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
+}
+function eraseFoamCells(ctx, c){
+  /* 重绘时按已擦格子恢复，不再回放无限增长的笔画记录 */
+  if(!c.foamCells) return;
+  var cw = FOAM_W/FOAM_COLS, ch = FOAM_H/FOAM_ROWS;
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.fillStyle = "rgba(0,0,0,0.92)";
+  for(var r=0;r<FOAM_ROWS;r++){
+    for(var col=0;col<FOAM_COLS;col++){
+      if(!c.foamCells[r*FOAM_COLS+col]) continue;
+      ctx.beginPath();
+      ctx.arc((col+0.5)*cw, (r+0.5)*ch, FOAM_BRUSH*0.72, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function eraseFoam(ctx, x1, y1, x2, y2){
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  var passes = [[FOAM_BRUSH*2+10,0.32],[FOAM_BRUSH*2+2,0.45],[FOAM_BRUSH*2-6,0.75]];
+  for(var i=0;i<passes.length;i++){
+    ctx.lineWidth = passes[i][0];
+    ctx.strokeStyle = "rgba(0,0,0,"+passes[i][1]+")";
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  }
+  ctx.restore();
+}
+function initFoam(){
+  var canvas = document.querySelector("[data-foam]");
+  if(!canvas) return;
+  var c = selectedCustomer();
+  if(!c) return;
+  var ctx = canvas.getContext("2d");
+  if(!ctx) return;
+  drawFoam(ctx);
+  eraseFoamCells(ctx, c);
+  var wiping = false, last = null;
+  function point(clientX, clientY){
+    var r = canvas.getBoundingClientRect();
+    return { x:(clientX-r.left)/r.width*FOAM_W, y:(clientY-r.top)/r.height*FOAM_H };
+  }
+  function wipeTo(p){
+    if(c.foamDone) return;
+    var from = last || p;
+    eraseFoam(ctx, from.x, from.y, p.x, p.y);
+    var dx = p.x-from.x, dy = p.y-from.y;
+    var dist = Math.sqrt(dx*dx + dy*dy);
+    var steps = Math.max(1, Math.ceil(dist/7));
+    for(var i=0;i<=steps;i++){
+      markFoam(c, from.x+dx*i/steps, from.y+dy*i/steps);
+    }
+    last = p;
+    var prog = foamProgress(c), pct = Math.round(prog*100);
+    var fill = document.querySelector("[data-foamfill]");
+    if(fill) fill.style.width = pct+"%";
+    var label = document.querySelector("[data-foamlabel]");
+    if(label) label.textContent = "冲洗进度 "+pct+"% · 用手涂抹擦掉泡沫";
+    if(prog >= FOAM_TARGET && !c.foamDone){
+      c.foamDone = true; wiping = false; foamActive = false;
+      SFX.splash();
+      completeStep(c);
+    }
+  }
+  function start(clientX, clientY){
+    wiping = true; foamActive = true; last = null;
+    wipeTo(point(clientX, clientY));
+  }
+  function move(clientX, clientY){
+    if(!wiping) return;
+    wipeTo(point(clientX, clientY));
+  }
+  function end(){
+    wiping = false; last = null; foamActive = false;
+    if(pendingRender){ pendingRender = false; render(); checkDayEnd(); }
+  }
+  /* 触摸事件打底（手机 webview 都支持），指针/鼠标事件补充；
+     同一次划动可能两种事件都触发，擦除是幂等的，重复擦同一处无害 */
+  canvas.addEventListener("touchstart", function(e){
+    e.preventDefault();
+    var t = e.changedTouches[0];
+    if(t) start(t.clientX, t.clientY);
+  }, {passive:false});
+  canvas.addEventListener("touchmove", function(e){
+    e.preventDefault();
+    var t = e.changedTouches[0];
+    if(t) move(t.clientX, t.clientY);
+  }, {passive:false});
+  canvas.addEventListener("touchend", function(e){ e.preventDefault(); end(); }, {passive:false});
+  canvas.addEventListener("touchcancel", end);
+  canvas.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    start(e.clientX, e.clientY);
+  });
+  canvas.addEventListener("pointermove", function(e){
+    if(!wiping) return;
+    e.preventDefault();
+    move(e.clientX, e.clientY);
+  });
+  canvas.addEventListener("pointerup", end);
+  canvas.addEventListener("pointercancel", end);
+  canvas.addEventListener("mousedown", function(e){
+    e.preventDefault();
+    start(e.clientX, e.clientY);
+  });
+  canvas.addEventListener("mousemove", function(e){
+    if(!wiping) return;
+    move(e.clientX, e.clientY);
+  });
+  canvas.addEventListener("mouseup", end);
+}
+function courseCardHTML(c){
+  var steps = c.course.map(function(s,i){
+    var cls = i<c.stepIdx ? "done" : i===c.stepIdx ? "cur" : "";
+    var mark = i<c.stepIdx ? "✓" : (i+1);
+    return '<span class="cstep '+cls+'"><span class="n">'+mark+'</span>'+stepLabel(s)+'</span>';
+  }).join("");
+  return '<div class="course-card"><h4>'+esc(c.name)+' 的护理流程 · '+esc(c.skinType)+'</h4>'
+    + '<div class="course-steps">'+steps+'</div></div>';
+}
+function renderTreat(station){
+  var c = selectedCustomer();
+  if(!c || !c.ordered){
+    return '<div class="scene"><div class="empty-treat">'
+      + '<div>还没有选客人<br><span style="font-size:.92rem">先去 ① 接待点一位客人做咨询，<br>或者点上方一张护理单</span></div>'
+      + '<button class="big-btn" data-act="station" data-station="lobby" style="margin:0">去接待</button>'
+      + '</div></div>';
+  }
+  var s = currentStep(c);
+  var here = s && STEPS[s.type].station===station;
+  var html = '<div class="scene"><div class="treat-scene">';
+
+  /* 左：脸 */
+  html += '<div class="face-card"><h3>'+esc(c.name)+'</h3>'
+    + '<div class="now-step">'+(!s ? "护理全部完成" : here ? "正在做："+stepLabel(s) : "下一步："+stepLabel(s))+'</div>'
+    + (station==="blackhead" ? noseHTML(c) : faceHTML(c, station));
+  if(s && s.type==="mask" && c.maskApplied && station==="care"){
+    var z = maskZone();
+    var label, cls;
+    if(c.maskProgress<z[0]){ label="面膜吸收中……到金色区揭下效果最好"; cls=""; }
+    else if(c.maskProgress<=z[1]){ label="黄金时间！现在揭下面膜"; cls="gold"; }
+    else { label="敷太久啦，快揭下来！"; cls="over"; }
+    html += '<div class="mask-timer"><div class="mask-track">'
+      + '<span class="gold-zone" style="left:'+z[0]+'%;width:'+(z[1]-z[0])+'%"></span>'
+      + '<span class="fill" data-maskfill="'+c.id+'" style="width:'+Math.min(100,c.maskProgress)+'%"></span>'
+      + '</div><div class="mask-label '+cls+'" data-masklabel="'+c.id+'">'+label+'</div></div>';
+  } else if(s && s.type==="cleanse" && c.cleanseStarted && station==="clean"){
+    var fpct = Math.round(foamProgress(c)*100);
+    html += '<div class="foam-progress"><div class="foam-track"><i data-foamfill="1" style="width:'+fpct+'%"></i></div>'
+      + '<div class="foam-label" data-foamlabel="1">冲洗进度 '+fpct+'% · 用手涂抹擦掉泡沫</div>'
+      + '<button class="rinse-btn" data-act="rinse-done">用水冲干净</button></div>';
+  } else if(station==="blackhead"){
+    if(here){
+      var bTotal = c.spots.blackheads.length;
+      var bDone = c.spots.blackheads.filter(function(p){ return p.done; }).length;
+      html += '<div class="foam-progress"><div class="foam-track"><i style="width:'
+        + Math.round(bDone/bTotal*100)+'%"></i></div>'
+        + '<div class="foam-label">已夹出 '+bDone+'/'+bTotal+' 个黑头 · 点黑点用镊子夹</div></div>';
+    } else {
+      html += '<div class="face-note">'+noseNote(c)+'</div>';
+    }
+  } else {
+    html += '<div class="face-note">'+faceNote(c, station)+'</div>';
+  }
+  html += '</div>';
+
+  /* 右：工具 */
+  html += '<div class="tool-zone">' + courseCardHTML(c);
+  if(!s){
+    html += '<div class="tool-title">皮肤亮晶晶，可以结账啦</div>'
+      + '<button class="big-act ready" data-act="checkout">结账送客 ¥'+c.price+'</button>';
+  } else if(!here){
+    var need = STEPS[s.type].station;
+    html += '<div class="tool-title">这一步不在这里做哦</div>'
+      + '<button class="big-act mint" data-act="station" data-station="'+need+'">去'
+      + stationLabel(need) + '做'+stepLabel(s)+'</button>';
+  } else if(station==="clean"){
+    html += '<div class="tool-title">选工具，按顺序护理</div><div class="tool-grid two">'
+      + toolBtn("cleanse","ic-foam","洁面泡沫","洗脸第一步", c)
+      + toolBtn("acne","ic-pimple","去痘痘","处理红痘痘", c)
+      + '</div>';
+  } else if(station==="blackhead"){
+    var bLeft = c.spots.blackheads.filter(function(p){ return !p.done; }).length;
+    html += '<div class="tool-title">镊子夹黑头</div>'
+      + '<div class="nose-tip">鼻子已经放大啦。手指点到哪里，镊子就跟到哪里——'
+      + '点准鼻头和鼻翼上的<b>黑点</b>，一个个夹出来。还剩 <b>'+bLeft+'</b> 个。</div>';
+  } else {
+    if(s.type==="mask" && !c.maskApplied){
+      html += '<div class="tool-title">选对面膜敷上（客人要 '+MASKS[s.mask].name+'）</div>'
+        + '<div class="tool-grid four">'
+        + Object.keys(MASKS).map(function(key){
+            return '<button class="tool-btn" data-act="apply-mask" data-mask="'+key+'">'
+              + '<span class="ic ic-jar" style="background:'+MASKS[key].jar+'"></span>'
+              + MASKS[key].name + '<small>'+MASKS[key].desc+'</small></button>';
+          }).join("")
+        + '</div>';
+    } else if(s.type==="mask" && c.maskApplied){
+      html += '<div class="tool-title">面膜敷好啦，看准时机揭下</div>'
+        + '<button class="big-act" data-act="remove-mask">揭下面膜</button>'
+        + '<p style="font-weight:700;color:#b07a94;margin:0">等的时候可以去给别的客人洗脸、夹黑头，面膜到时间会提醒你回来揭；这里只显示正在敷面膜的她，不会认错人。</p>';
+    } else if(s.type==="serum"){
+      html += '<div class="tool-title">涂精华，锁住水分</div><div class="tool-grid">'
+        + '<button class="tool-btn'+(c.activeTool==="serum"?" on":"")+'" data-act="tool" data-tool="serum">'
+        + '<span class="ic ic-drop"></span>精华滴管<small>点它再点脸上的光点</small></button>'
+        + '</div>';
+    } else if(s.type==="ice"){
+      html += '<div class="tool-title">冰敷舒缓，镇定皮肤</div>'
+        + '<button class="big-act mint" data-act="ice">点冰敷包（还差 '+c.iceLeft+' 下）</button>';
+    }
+  }
+  html += '</div></div></div>';
+  return html;
+}
+function toolBtn(tool, icCls, label, sub, c){
+  var on = c.activeTool===tool || (tool==="cleanse" && c.cleanseStarted && currentStep(c) && currentStep(c).type==="cleanse");
+  return '<button class="tool-btn'+(on?" on":"")+'" data-act="tool" data-tool="'+tool+'">'
+    + '<span class="ic '+icCls+'"></span>'+label+'<small>'+sub+'</small></button>';
+}
+function faceNote(c, station){
+  var s = currentStep(c);
+  if(!s) return "护理完成，皮肤状态满分";
+  if(STEPS[s.type].station!==station) return "这位客人的下一步不在这个台子";
+  switch(s.type){
+    case "cleanse": return c.cleanseStarted ? "用手在脸上涂抹，把整层泡沫擦掉" : "先选洁面泡沫工具";
+    case "blackhead": return "去 ③ 去黑头板块，放大鼻子用镊子夹";
+    case "acne": return "红红的痘痘要轻轻处理";
+    case "mask": return "选对面膜，敷上等吸收";
+    case "serum": return "精华涂在光点处吸收最好";
+    case "ice": return "冰冰凉凉，客人最喜欢这步";
+  }
+  return "";
+}
+
+/* ================= 弹窗 ================= */
+var UPGRADES = {
+  chair:{name:"舒适美容床", desc:"客人耐心 +15%，躺得更舒服", max:3, costs:[160,280,420]},
+  device:{name:"高端美容仪", desc:"面膜的黄金揭膜区变宽，更好拿捏", max:1, costs:[300]},
+  aroma:{name:"香薰氛围灯", desc:"小费 +20%，客人更愿意打赏", max:3, costs:[180,320,480]}
+};
+function shopHTML(){
+  var html = "";
+  Object.keys(UPGRADES).forEach(function(key){
+    var u = UPGRADES[key], lv = G.upgrades[key];
+    var maxed = lv>=u.max;
+    var cost = maxed ? null : u.costs[lv];
+    var dots = "";
+    for(var i=0;i<u.max;i++) dots += i<lv ? "●" : "○";
+    html += '<div class="shop-item"><div class="info"><b>'+u.name+'</b> <span class="lv">'+dots+'</span>'
+      + '<small>'+u.desc+'</small></div>'
+      + (maxed
+          ? '<button class="buy-btn" disabled>已满级</button>'
+          : '<button class="buy-btn" data-act="buy" data-key="'+key+'" '+(G.wallet<cost?"disabled":"")+'>¥ '+cost+' 升级</button>')
+      + '</div>';
+  });
+  return html;
+}
+function scoreRow(label, v){
+  return '<div class="score-row"><span class="lab">'+label+'</span>'
+    + '<span class="bar"><i style="width:'+Math.round(v*100)+'%"></i></span>'
+    + '<span>'+Math.round(v*100)+'</span></div>';
+}
+function renderOverlay(){
+  var html = "";
+  if(G.overlay==="start"){
+    html = '<div class="overlay"><div class="modal">'
+      + '<div style="font-size:2.6rem;line-height:1">💆</div>'
+      + '<h1>布丁美肤馆</h1>'
+      + '<p>你是店长布丁，大部分<b>只用点</b>，洗脸时用手把泡沫涂掉就行。<br>接待客人，按顺序给她们洗脸、去痘痘、夹黑头、敷面膜！</p>'
+      + '<div class="steps">'
+      + '<div class="step"><span class="n">1</span><div>点客人咨询<small>定好护理流程单</small></div></div>'
+      + '<div class="step"><span class="n">2</span><div>清洁护理<small>洗脸时用手涂掉泡沫，再点掉痘痘</small></div></div>'
+      + '<div class="step"><span class="n">3</span><div>去黑头特写<small>鼻子放大，手指点到哪镊子跟到哪，夹出黑头</small></div></div>'
+      + '<div class="step"><span class="n">4</span><div>面膜保养<small>只显示正在敷面膜的客人，看准时机揭下，再涂精华</small></div></div>'
+      + '</div>'
+      + '<p style="color:#b07a94;font-weight:700;font-size:.9rem">接待时不用赶，慢慢咨询。步骤别做错顺序，面膜别敷太久；开始护理后别让客人等太久哦！</p>'
+      + '<button class="big-btn" data-act="start">开始营业</button>'
+      + '</div></div>';
+  } else if(G.overlay==="pause"){
+    html = '<div class="overlay"><div class="modal"><h2>休息一下</h2>'
+      + '<p>第 '+G.day+' 天 · 已接待 '+G.served+' 位客人<br>钱包 ¥ '+G.wallet+'</p>'
+      + '<button class="big-btn" data-act="resume">继续营业</button><br>'
+      + '<button class="ghost-btn" data-act="restart">重新开店</button>'
+      + '</div></div>';
+  } else if(G.overlay==="shop"){
+    html = '<div class="overlay"><div class="modal"><h2>商店升级</h2>'
+      + '<p class="earn">钱包 <b>¥ '+G.wallet+'</b></p>'
+      + shopHTML()
+      + '<button class="big-btn" data-act="close-shop">回店里</button>'
+      + '</div></div>';
+  } else if(G.overlay==="result" && G.result){
+    var r = G.result;
+    var stars = "";
+    for(var i=0;i<3;i++) stars += '<span class="'+(i<r.stars?"lit":"")+'">★</span>';
+    var sparkles = "";
+    if(r.score>=85){
+      for(var j=0;j<22;j++){
+        sparkles += '<span class="sparkle" style="left:'+rand(2,96)+'%;animation-delay:'+rand(0,0.5).toFixed(2)+'s">✦</span>';
+      }
+    }
+    html = '<div class="overlay"><div class="modal">'+sparkles
+      + '<h2>'+esc(r.name)+' 说：'+esc(r.word)+'</h2>'
+      + '<div class="stars">'+stars+'</div>'
+      + '<div class="score-rows">'
+      + scoreRow("手法准确", r.skillScore)
+      + scoreRow("面膜时机", r.maskScore)
+      + scoreRow("服务速度", r.speedScore)
+      + '</div>'
+      + '<p class="earn">护理费 ¥'+r.price+' + 小费 ¥'+r.tip+' = <b>¥'+(r.price+r.tip)+'</b></p>'
+      + '<button class="big-btn" data-act="close-result">继续</button>'
+      + '</div></div>';
+  } else if(G.overlay==="dayend"){
+    var avg = G.scores.length ? Math.round(G.scores.reduce(function(a,b){return a+b;},0)/G.scores.length) : 0;
+    var stars2 = avg>=85?3 : avg>=65?2 : avg>=40?1 : 0;
+    var starHtml = "";
+    for(var k=0;k<3;k++) starHtml += '<span class="'+(k<stars2?"lit":"")+'">★</span>';
+    html = '<div class="overlay"><div class="modal">'
+      + '<h2>第 '+G.day+' 天打烊啦</h2>'
+      + '<div class="stars">'+starHtml+'</div>'
+      + '<p>接待了 <b>'+G.served+'</b> 位客人'+(G.lost? '，跑掉了 <b>'+G.lost+'</b> 位':'，一位都没跑掉！')
+      + '<br>平均评分 <b>'+avg+'</b> 分 · 今日收入 <b>¥'+G.dayEarn+'</b>'
+      + '<br>钱包余额 <b>¥'+G.wallet+'</b></p>'
+      + '<p style="font-weight:900;color:var(--mint-dark)">打烊前逛逛商店，明天客人更多、流程更长哦</p>'
+      + shopHTML()
+      + '<button class="big-btn" data-act="next-day">开始第 '+(G.day+1)+' 天</button>'
+      + '</div></div>';
+  }
+  overlayRoot.innerHTML = html;
+}
+
+/* ================= 动作 ================= */
+function startDay(){
+  G.dayEarn = 0; G.served = 0; G.lost = 0; G.scores = [];
+  G.spawned = 0; G.customers = []; G.selectedId = null; G.station = "lobby";
+  G.totalToday = Math.min(10, 4 + G.day);
+  G.spawnCd = 15;
+  spawnCustomer(); spawnCustomer();
+}
+function checkDayEnd(){
+  if(G.started && !G.overlay && G.spawned>=G.totalToday && G.customers.length===0){
+    G.overlay = "dayend";
+    SFX.ding();
+    render();
+  }
+}
+function completeStep(c){
+  var s = currentStep(c);
+  c.stepIdx++;
+  c.activeTool = null;
+  SFX.ding();
+  var next = currentStep(c);
+  if(!next) toast(c.name+" 护理全部完成，去结账啦！");
+  else toast(stepLabel(s)+" 完成！下一步："+stepLabel(next));
+  render();
+}
+function mistake(c, msg){
+  c.mistakes++;
+  SFX.error();
+  toast(msg);
+}
+function checkout(c){
+  var skillScore = Math.max(0.15, 1 - c.mistakes*0.13);
+  var maskScore = c.maskScore===null ? 0.8 : c.maskScore;
+  var speedScore = Math.max(0, c.patience/c.patienceMax);
+  var score = Math.round(skillScore*45 + maskScore*35 + speedScore*20);
+  score = Math.max(0, Math.min(100, score));
+  var tipRate = score>=90?0.4 : score>=75?0.25 : score>=55?0.12 : score>=35?0.05 : 0;
+  var tip = Math.round(c.price * tipRate * (1 + G.upgrades.aroma*0.2));
+  G.wallet += c.price + tip;
+  G.dayEarn += c.price + tip;
+  G.served++;
+  G.scores.push(score);
+  G.result = {
+    name:c.name, score:score,
+    stars: score>=85?3 : score>=60?2 : score>=35?1 : 0,
+    word: score>=85?pick(PRAISE) : score>=55?pick(OKWORDS) : pick(BADWORDS),
+    skillScore:skillScore, maskScore:maskScore, speedScore:speedScore,
+    price:c.price, tip:tip
+  };
+  G.customers = G.customers.filter(function(x){ return x.id!==c.id; });
+  G.selectedId = null;
+  var next = tickets()[0];
+  if(next) G.selectedId = next.id;
+  G.overlay = "result";
+  SFX.ding(); setTimeout(function(){ SFX.cash(); }, 220);
+  if(score<40) SFX.sad();
+  render();
+}
+
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-act]");
+  if(!el || el.disabled) return;
+  var act = el.getAttribute("data-act");
+  var id = parseInt(el.getAttribute("data-id")||"0",10);
+  var idx = parseInt(el.getAttribute("data-idx")||"0",10);
+  var c = selectedCustomer();
+  var s = c ? currentStep(c) : null;
+
+  switch(act){
+    case "start":
+      G.started = true; G.overlay = null; audio(); SFX.order();
+      startDay(); render(); break;
+    case "restart": {
+      var sound = G.sound; G = freshState(); G.sound = sound;
+      G.started = true; G.overlay = null; startDay(); render(); break; }
+    case "pause":
+      if(G.started && !G.overlay){ G.overlay="pause"; render(); } break;
+    case "resume":
+      G.overlay = null; render(); break;
+    case "sound":
+      G.sound = !G.sound; if(G.sound) SFX.click(); render(); break;
+    case "shop":
+      if(G.started && !G.overlay){ G.overlay="shop"; SFX.click(); render(); } break;
+    case "close-shop":
+      G.overlay = null; render(); checkDayEnd(); break;
+    case "buy": {
+      var key = el.getAttribute("data-key");
+      var u = UPGRADES[key], lv = G.upgrades[key];
+      if(lv<u.max && G.wallet>=u.costs[lv]){
+        G.wallet -= u.costs[lv]; G.upgrades[key]++;
+        SFX.cash(); toast(u.name+" 升级成功！");
+        render();
+      }
+      break; }
+    case "next-day":
+      G.day++; G.overlay = null; SFX.order(); startDay(); render(); break;
+    case "close-result":
+      G.overlay = null; G.result = null; G.station = "lobby"; render(); checkDayEnd(); break;
+    case "station": {
+      G.station = el.getAttribute("data-station"); SFX.click();
+      if(G.station==="care"){
+        var mc2 = maskingCustomer();
+        var sel2 = selectedCustomer();
+        var ss2 = sel2 ? currentStep(sel2) : null;
+        if(mc2 && sel2 && mc2.id!==sel2.id && ss2 && ss2.type==="mask" && !sel2.maskApplied){
+          toast(mc2.name+" 正在敷面膜，先揭下她的，再给 "+sel2.name+" 敷");
+        }
+      }
+      render(); break; }
+    case "customer": {
+      var cust = customerById(id); if(!cust) break;
+      if(!cust.ordered){
+        cust.ordered = true; G.selectedId = cust.id; SFX.order();
+        toast(cust.name+"（"+cust.skinType+"）的流程："+courseText(cust));
+      } else {
+        var cs = currentStep(cust);
+        var mc0 = maskingCustomer();
+        if(cs && cs.type==="mask" && !cust.maskApplied && mc0 && mc0.id!==cust.id){
+          /* 已经有一位在敷面膜了，面膜保养只显示她，先揭下她的再给这位敷 */
+          G.selectedId = mc0.id; G.station = "care"; SFX.click();
+          toast(mc0.name+" 正在敷面膜，先揭下她的，再给 "+cust.name+" 敷");
+        } else {
+          G.selectedId = cust.id; SFX.click();
+          if(cs) G.station = STEPS[cs.type].station;
+          toast("继续护理 "+cust.name);
+        }
+      }
+      render(); break; }
+    case "ticket": {
+      var tc = customerById(id);
+      var ts = tc ? currentStep(tc) : null;
+      var mc1 = maskingCustomer();
+      if(tc && ts && ts.type==="mask" && !tc.maskApplied && mc1 && mc1.id!==tc.id
+          && (G.station==="lobby" || G.station==="care")){
+        G.selectedId = mc1.id; G.station = "care"; SFX.click();
+        toast(mc1.name+" 正在敷面膜，先揭下她的，再给 "+tc.name+" 敷");
+      } else {
+        G.selectedId = id; SFX.click();
+        if(ts && G.station==="lobby") G.station = STEPS[ts.type].station;
+      }
+      render(); break; }
+    case "tool": {
+      if(!c || !s) break;
+      var tool = el.getAttribute("data-tool");
+      if(tool!==s.type){
+        mistake(c, "顺序不对哦，现在要做的是"+stepLabel(s));
+        el.classList.add("shake");
+        break;
+      }
+      c.activeTool = tool;
+      if(tool==="cleanse" && !c.cleanseStarted){
+        c.cleanseStarted = true;
+        SFX.splash();
+        toast("泡沫平涂好啦，用手指在脸上来回涂抹冲干净");
+      } else {
+        SFX.click();
+      }
+      render(); break; }
+    case "spot": {
+      if(!c || !s) break;
+      var kind = el.getAttribute("data-kind");
+      var needTool = kind==="pimple" ? "acne" : kind;
+      if(s.type!==needTool){
+        if(kind==="blackhead") toast("还没轮到去黑头，先做"+stepLabel(s));
+        break;
+      }
+      /* 去黑头板块里镊子一直备着，不用再选工具 */
+      if(kind!=="blackhead" && c.activeTool!==needTool){
+        toast("先点上面的「"+STEPS[needTool].name+"」工具");
+        SFX.error();
+        break;
+      }
+      var list = kind==="blackhead" ? c.spots.blackheads
+        : kind==="pimple" ? c.spots.pimples : c.spots.serumPts;
+      if(list[idx] && !list[idx].done){
+        list[idx].done = true;
+        var left = list.filter(function(p){return !p.done;}).length;
+        SFX.pop(list.length-left);
+        if(kind==="blackhead"){
+          /* 先演镊子把黑头栓拔出来，再刷新 */
+          el.classList.add("extracting");
+          var plug = document.createElement("span");
+          plug.className = "plug";
+          el.appendChild(plug);
+          var cust = c;
+          setTimeout(function(){
+            if(!customerById(cust.id)) return;
+            if(left===0) completeStep(cust);
+            else render();
+          }, 430);
+        } else if(left===0) completeStep(c);
+        else render();
+      }
+      break; }
+    case "apply-mask": {
+      if(!c || !s || s.type!=="mask" || c.maskApplied) break;
+      var mc3 = maskingCustomer();
+      if(mc3 && mc3.id!==c.id){
+        toast(mc3.name+" 正在敷面膜，先揭下她的再敷下一位");
+        G.selectedId = mc3.id; render(); break;
+      }
+      var mk = el.getAttribute("data-mask");
+      if(mk!==s.mask){
+        mistake(c, "拿错啦，客人要的是"+MASKS[s.mask].name);
+        el.classList.add("shake");
+        break;
+      }
+      c.maskApplied = true; c.maskProgress = 0; c.maskAlerted = false;
+      SFX.splash();
+      toast(MASKS[mk].name+" 敷好啦，等它吸收");
+      render(); break; }
+    case "remove-mask": {
+      if(!c || !s || s.type!=="mask" || !c.maskApplied) break;
+      var z = maskZone(), p = c.maskProgress;
+      c.maskScore = (p>=z[0] && p<=z[1]) ? 1
+        : (p>=z[0]-22 && p<=z[1]+14) ? 0.68
+        : p<z[0] ? 0.4 : 0.3;
+      c.maskApplied = false;
+      completeStep(c);
+      break; }
+    case "ice": {
+      if(!c || !s || s.type!=="ice") break;
+      c.iceLeft--;
+      SFX.pop(4-c.iceLeft);
+      if(c.iceLeft<=0) completeStep(c);
+      else render();
+      break; }
+    case "rinse-done":
+      if(c && s && s.type==="cleanse" && c.cleanseStarted && !c.foamDone){
+        c.foamDone = true; foamActive = false; pendingRender = false;
+        SFX.splash();
+        completeStep(c);
+      }
+      break;
+    case "checkout":
+      if(c && !currentStep(c)) checkout(c);
+      break;
+  }
+});
+
+/* ================= 主循环 ================= */
+var lastTick = Date.now();
+setInterval(function(){
+  var now = Date.now();
+  var dt = Math.min(0.5, (now-lastTick)/1000);
+  lastTick = now;
+  if(!G.started || G.overlay) return;
+
+  var dirty = false;
+  /* 面膜吸收 */
+  G.customers.forEach(function(c){
+    var s = currentStep(c);
+    if(c.ordered && s && s.type==="mask" && c.maskApplied){
+      c.maskProgress = Math.min(118, c.maskProgress + dt*6.2);
+      if(c.maskProgress>=maskZone()[0] && !c.maskAlerted){
+        c.maskAlerted = true;
+        toast(c.name+" 的面膜到黄金时间啦，快去揭！");
+        SFX.ding();
+        dirty = true;
+      }
+    }
+  });
+  /* 客人耐心：还没咨询、正在接待区等着的客人不计时，不会被催走；
+     咨询定好流程、开始护理后才开始算耐心 */
+  var left = [];
+  G.customers.forEach(function(c){
+    if(!c.ordered) return;
+    c.patience -= dt;
+    if(c.patience<=0) left.push(c);
+  });
+  if(left.length){
+    left.forEach(function(c){
+      G.customers = G.customers.filter(function(x){ return x.id!==c.id; });
+      G.lost++;
+      if(G.selectedId===c.id){
+        G.selectedId = null;
+        var next = tickets()[0]; if(next) G.selectedId = next.id;
+      }
+      toast(c.name+" 等太久，走了……");
+      SFX.sad();
+    });
+    dirty = true;
+  }
+  /* 新客人 */
+  G.spawnCd -= dt;
+  if(G.spawned<G.totalToday && G.customers.length<3 && G.spawnCd<=0){
+    spawnCustomer();
+    G.spawnCd = Math.max(8, 16 - G.day*1.2);
+    dirty = true;
+  }
+  if(dirty){
+    /* 正在擦泡沫时别重绘换掉画布，会把手指的划动弄丢；等松手再补上 */
+    if(foamActive){ pendingRender = true; updateBars(); return; }
+    render(); checkDayEnd(); return;
+  }
+  updateBars();
+}, 120);
+
+function updateBars(){
+  G.customers.forEach(function(c){
+    var pct = Math.max(0, c.patience/c.patienceMax*100);
+    var bar = document.querySelector('[data-patience="'+c.id+'"]');
+    if(bar){ bar.style.width = pct+"%"; bar.className = pct<28 ? "low" : ""; }
+    var wait = document.querySelector('[data-wait="'+c.id+'"]');
+    if(wait){ wait.style.width = pct+"%"; wait.style.background = pct<28 ? "#e0527e" : "#2aa198"; }
+    var mouth = document.querySelector('[data-mouth="'+c.id+'"]');
+    if(mouth){
+      var ratio = c.patience/c.patienceMax;
+      mouth.className = "p-mouth " + (ratio>0.45?"":ratio>0.22?"flat":"sad");
+    }
+    var fill = document.querySelector('[data-maskfill="'+c.id+'"]');
+    if(fill) fill.style.width = Math.min(100,c.maskProgress)+"%";
+    var label = document.querySelector('[data-masklabel="'+c.id+'"]');
+    if(label){
+      var z = maskZone(), txt, cls;
+      if(c.maskProgress<z[0]){ txt="面膜吸收中……到金色区揭下效果最好"; cls=""; }
+      else if(c.maskProgress<=z[1]){ txt="黄金时间！现在揭下面膜"; cls="gold"; }
+      else { txt="敷太久啦，快揭下来！"; cls="over"; }
+      if(label.textContent!==txt) label.textContent = txt;
+      label.className = "mask-label "+cls;
+    }
+  });
+}
+
+render();
+})();
+</script>
+</body>
+</html>
